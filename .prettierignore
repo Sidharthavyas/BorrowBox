@@ -1,0 +1,4 @@
+.next
+node_modules
+src/components/ui/icon-paths.tsx
+src/components/ui/art-paths.tsx

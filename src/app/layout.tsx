@@ -1,0 +1,49 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { AppShell } from "@/components/layout/AppShell";
+import "./globals.css";
+
+const inter = localFont({
+  src: "./fonts/inter-latin-var.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "BorrowBox — Borrow things from people around you",
+    template: "%s · BorrowBox",
+  },
+  description:
+    "Borrow tripods, textbooks, speakers, trekking gear and more from verified people near you. Save money, share more, build a stronger community.",
+  applicationName: "BorrowBox",
+  openGraph: {
+    type: "website",
+    siteName: "BorrowBox",
+    locale: "en_IN",
+    title: "BorrowBox — Borrow things from people around you",
+    description: "Borrow useful things from verified people nearby instead of buying them.",
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F7F5EE",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en-IN" className={inter.variable}>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
+    </html>
+  );
+}
