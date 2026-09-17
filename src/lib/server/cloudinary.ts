@@ -2,12 +2,21 @@ import "server-only";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
 import { env } from "./env";
 
-cloudinary.config({
-  cloud_name: env.cloudinaryCloudName,
-  api_key: env.cloudinaryApiKey,
-  api_secret: env.cloudinaryApiSecret,
-  secure: true,
-});
+let cloudinaryConfigured = false;
+
+function configuredCloudinary() {
+  if (!cloudinaryConfigured) {
+    cloudinary.config({
+      cloud_name: env.cloudinaryCloudName,
+      api_key: env.cloudinaryApiKey,
+      api_secret: env.cloudinaryApiSecret,
+      secure: true,
+    });
+    cloudinaryConfigured = true;
+  }
+
+  return cloudinary;
+}
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -81,7 +90,7 @@ export function inspectImage(buffer: Buffer): InspectedImage | null {
 }
 
 export function deliveryUrl(publicId: string, width = 1200): string {
-  return cloudinary.url(publicId, {
+  return configuredCloudinary().url(publicId, {
     secure: true,
     resource_type: "image",
     fetch_format: "auto",
@@ -94,7 +103,7 @@ export function deliveryUrl(publicId: string, width = 1200): string {
 
 export async function uploadListingImage(buffer: Buffer, ownerId: string): Promise<UploadApiResponse> {
   return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
+    const stream = configuredCloudinary().uploader.upload_stream(
       {
         folder: `borrowbox/listings/${ownerId}`,
         resource_type: "image",
@@ -114,7 +123,7 @@ export async function uploadListingImage(buffer: Buffer, ownerId: string): Promi
 }
 
 export async function destroyImage(publicId: string): Promise<void> {
-  await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+  await configuredCloudinary().uploader.destroy(publicId, { resource_type: "image", invalidate: true });
 }
 
 export function ownsAsset(ownerId: string, publicId: string): boolean {

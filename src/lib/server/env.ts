@@ -7,6 +7,29 @@ function required(name: string, developmentFallback?: string): string {
   throw new Error(`Missing required environment variable: ${name}`);
 }
 
+function normalizeUrl(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+  try {
+    return new URL(candidate).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+function resolvedSiteUrl(): string {
+  return (
+    normalizeUrl(process.env.NEXT_PUBLIC_SITE_URL) ??
+    normalizeUrl(process.env.BETTER_AUTH_URL) ??
+    normalizeUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    normalizeUrl(process.env.VERCEL_URL) ??
+    "http://localhost:3000"
+  );
+}
+
 export const env = {
   get mongoUri() {
     return required("MONGODB_URI", "mongodb://127.0.0.1:27017/borrowbox");
@@ -15,13 +38,13 @@ export const env = {
     return process.env.MONGODB_DB?.trim() || "borrowbox";
   },
   get authUrl() {
-    return required("BETTER_AUTH_URL", "http://localhost:3000");
+    return normalizeUrl(process.env.BETTER_AUTH_URL) ?? resolvedSiteUrl();
   },
   get authSecret() {
     return required("BETTER_AUTH_SECRET", "dev-only-borrowbox-secret-change-before-production-1234567890");
   },
   get siteUrl() {
-    return required("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    return resolvedSiteUrl();
   },
   get googleClientId() {
     return process.env.GOOGLE_CLIENT_ID?.trim();
