@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account, BorrowRequest, ChatMessage, Listing, PublicUser, Review } from "@/lib/types";
+import { listingCanonicalSlug } from "./listings";
 import { deliveryUrl } from "./cloudinary";
 import type {
   AuthUserDoc,
@@ -13,6 +14,7 @@ import type {
 export function listingToClient(doc: ListingDoc, distanceKm: number | null = null): Listing {
   return {
     id: doc.id,
+    slug: listingCanonicalSlug(doc),
     name: doc.name,
     category: doc.category,
     art: doc.art as Listing["art"],

@@ -26,6 +26,7 @@ export interface RegisterInput {
   name: string;
   email: string;
   phone: string;
+  city: string;
   area: string;
   password: string;
 }
@@ -43,7 +44,7 @@ export async function registerAccount(input: RegisterInput): Promise<Result<Acco
   try {
     await apiRequest<{ account: Account }>("/api/profile", {
       method: "PATCH",
-      body: JSON.stringify({ phone: normalisePhone(input.phone), area: input.area }),
+      body: JSON.stringify({ phone: normalisePhone(input.phone), city: input.city, area: input.area }),
     });
     await refreshServerState(true);
     const account = currentAccount(getState());
@@ -81,7 +82,7 @@ export async function logOut(): Promise<void> {
   await refreshServerState(true);
 }
 
-export async function updateProfile(changes: Pick<Account, "name" | "area" | "bio">): Promise<Result<Account>> {
+export async function updateProfile(changes: Pick<Account, "name" | "city" | "area" | "bio">): Promise<Result<Account>> {
   if (!getState().session) return fail("Log in to edit your profile.");
   try {
     const data = await apiRequest<{ account: Account }>("/api/profile", {
@@ -162,6 +163,7 @@ export interface PublishInput {
   deposit: number;
   condition: Listing["condition"];
   availability: Listing["availability"];
+  city: string;
   area: string;
   art: Listing["art"];
   images: Listing["images"];
@@ -191,6 +193,35 @@ export async function publishListing(input: PublishInput): Promise<Result<Listin
       delete drafts[ownerId];
       return { ...state, listings: [data.listing, ...state.listings.filter((listing) => listing.id !== data.listing.id)], drafts };
     });
+    return ok(data.listing);
+  } catch (error) {
+    return fromError(error);
+  }
+}
+
+export async function updateListing(listingId: string, input: PublishInput): Promise<Result<Listing>> {
+  const ownerId = getState().session?.accountId;
+  if (!ownerId) return fail("Log in to edit your listing.");
+  try {
+    const data = await apiRequest<{ listing: Listing }>(`/api/listings/${listingId}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        ...input,
+        name: input.name.trim(),
+        description: input.description.trim() || "No description added yet.",
+        availabilityLabel: AVAILABILITY_OPTIONS.find((option) => option.key === input.availability)?.label ?? "Available",
+        tags: [categoryLabel(input.category)],
+        images: input.images.map((image) => ({
+          publicId: image.publicId,
+          width: image.width,
+          height: image.height,
+        })),
+      }),
+    });
+    mergeState((state) => ({
+      ...state,
+      listings: state.listings.map((listing) => (listing.id === data.listing.id ? data.listing : listing)),
+    }));
     return ok(data.listing);
   } catch (error) {
     return fromError(error);

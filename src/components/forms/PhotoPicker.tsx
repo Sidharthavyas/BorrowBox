@@ -16,9 +16,11 @@ interface PhotoPickerProps {
   artChosen: boolean;
   onImagesChange: (images: ListingImage[]) => void;
   onArtChange: (art: ArtKey) => void;
+  /** Existing persisted assets that must only be deleted by the listing PATCH endpoint after save. */
+  preservePublicIds?: ReadonlySet<string>;
 }
 
-export function PhotoPicker({ images, art, artChosen, onImagesChange, onArtChange }: PhotoPickerProps) {
+export function PhotoPicker({ images, art, artChosen, onImagesChange, onArtChange, preservePublicIds }: PhotoPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -60,7 +62,9 @@ export function PhotoPicker({ images, art, artChosen, onImagesChange, onArtChang
   const remove = (index: number) => {
     const image = images[index];
     onImagesChange(images.filter((_, i) => i !== index));
-    void imageUploader.remove(image).catch(() => toast("Photo removed locally, but cleanup will be retried later."));
+    if (!image.publicId || !preservePublicIds?.has(image.publicId)) {
+      void imageUploader.remove(image).catch(() => toast("Photo removed locally, but cleanup will be retried later."));
+    }
     toast("Photo removed");
   };
 

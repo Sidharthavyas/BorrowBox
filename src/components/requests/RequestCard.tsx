@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ConfirmSheet } from "@/components/ui/Sheet";
 import { formatShortDate } from "@/lib/dates";
 import { firstName, inr } from "@/lib/format";
+import { listingPath } from "@/lib/listing-slug";
 import {
   acceptRequest,
   cancelRequest,
@@ -53,7 +54,7 @@ export function RequestCard({
   const otherId = incoming ? request.borrowerId : request.ownerId;
   const other = getUser(state, otherId);
   const otherFirst = other ? firstName(other.name) : "them";
-  const listingExists = Boolean(getListing(state, request.listingId));
+  const listing = getListing(state, request.listingId);
   const [confirm, setConfirm] = useState<null | "decline" | "cancel">(null);
   const [pending, setPending] = useState(false);
 
@@ -77,8 +78,8 @@ export function RequestCard({
   return (
     <article className="panel tight">
       <div className="req-top">
-        {listingExists ? (
-          <Link href={`/items/${request.listingId}`} className="mthumb s62" aria-label={`Open ${request.listingSnapshot.name}`}>
+        {listing ? (
+          <Link href={listingPath(listing)} className="mthumb s62" aria-label={`Open ${request.listingSnapshot.name}`}>
             {thumb}
           </Link>
         ) : (
@@ -90,7 +91,7 @@ export function RequestCard({
           </h3>
           <div className="tiny" style={{ marginTop: 4 }}>
             {incoming ? `${other?.name ?? "Someone"} wants to borrow` : `From ${other?.name ?? "the owner"}`}
-            {!listingExists ? " · Listing removed" : ""}
+            {!listing ? " · Listing removed" : ""}
           </div>
           <div className="tiny" style={{ marginTop: 3 }}>
             {formatShortDate(request.startDate)} – {formatShortDate(request.endDate)} · {inr(request.rental)} + {inr(request.deposit)} deposit

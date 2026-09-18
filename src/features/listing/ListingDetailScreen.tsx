@@ -15,6 +15,7 @@ import { StarLine } from "@/components/ui/Rating";
 import { ConfirmSheet } from "@/components/ui/Sheet";
 import { apiRequest } from "@/lib/api/client";
 import { inr } from "@/lib/format";
+import { listingPath } from "@/lib/listing-slug";
 import { shareLink } from "@/lib/share";
 import { recordView, removeListing } from "@/lib/store/actions";
 import { mergeState } from "@/lib/store/store";
@@ -93,7 +94,7 @@ export function ListingDetailScreen({ id }: { id: string }) {
   const distance = distanceTo(state, listing);
   const openRequest = account ? pendingRequestFor(state, listing.id, account.id) : undefined;
   const ownerFirst = owner?.name.split(" ")[0] ?? "the owner";
-  const requestHref = `/items/${listing.id}/request`;
+  const requestHref = `${listingPath(listing)}/request`;
 
   const onRemove = async () => {
     setConfirmOpen(false);
@@ -241,7 +242,10 @@ export function ListingDetailScreen({ id }: { id: string }) {
         <div className="actionbar">
           {mine ? (
             <>
-              <button type="button" className="btn btn-ghost half" onClick={() => setConfirmOpen(true)}>
+              <Link href={`${listingPath(listing)}/edit`} className="btn btn-ghost">
+                Edit
+              </Link>
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirmOpen(true)}>
                 Remove
               </button>
               <Link href="/activity?tab=lending" className="btn btn-primary">
@@ -292,7 +296,9 @@ export function ListingDetailScreen({ id }: { id: string }) {
 
 function Gallery({ listing }: { listing: Listing }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef<number | null>(null);
   const [index, setIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const panes = listing.images.length
     ? listing.images.map((img, i) => ({ key: img.src.slice(-24) + i, image: img, cls: "" }))
     : ["", "alt1", "alt2"].map((cls) => ({ key: cls || "base", image: undefined, cls }));
@@ -305,6 +311,32 @@ function Gallery({ listing }: { listing: Listing }) {
     track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" });
   };
 
+  const lightboxGo = (next: number) => {
+    if (!listing.images.length) return;
+    setLightboxIndex((next + listing.images.length) % listing.images.length);
+  };
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const previousOverflow = document.body.style.overflow;
+    const imageCount = listing.images.length;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxIndex(null);
+      if (event.key === "ArrowLeft") {
+        setLightboxIndex((current) => current === null || !imageCount ? current : (current - 1 + imageCount) % imageCount);
+      }
+      if (event.key === "ArrowRight") {
+        setLightboxIndex((current) => current === null || !imageCount ? current : (current + 1) % imageCount);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxIndex, listing.images.length]);
+
   return (
     <div className="gallery">
       <div className="float-bar">
@@ -315,7 +347,7 @@ function Gallery({ listing }: { listing: Listing }) {
             type="button"
             className="icon-btn"
             aria-label="Share"
-            onClick={() => shareLink(listing.name, `/items/${listing.id}`)}
+            onClick={() => shareLink(listing.name, listingPath(listing))}
           >
             <Icon name="share" size={17} />
           </button>
@@ -335,13 +367,29 @@ function Gallery({ listing }: { listing: Listing }) {
       >
         {panes.map((p, i) => (
           <div key={p.key} className={`pane ${p.cls}`} aria-label={`${i + 1} of ${count}`} role="group">
-            <ListingMedia
-              image={p.image}
-              art={listing.art}
-              alt={p.image ? `${listing.name}, photo ${i + 1}` : listing.name}
-              sizes="(min-width: 1024px) 620px, 100vw"
-              priority={i === 0}
-            />
+            {p.image ? (
+              <button
+                type="button"
+                className="gallery-open"
+                aria-label={`Open photo ${i + 1} of ${listing.name}`}
+                onClick={() => setLightboxIndex(i)}
+              >
+                <ListingMedia
+                  image={p.image}
+                  art={listing.art}
+                  alt={`${listing.name}, photo ${i + 1}`}
+                  sizes="(min-width: 1024px) 620px, 100vw"
+                  priority={i === 0}
+                />
+              </button>
+            ) : (
+              <ListingMedia
+                art={listing.art}
+                alt={listing.name}
+                sizes="(min-width: 1024px) 620px, 100vw"
+                priority={i === 0}
+              />
+            )}
           </div>
         ))}
       </div>
@@ -369,6 +417,68 @@ function Gallery({ listing }: { listing: Listing }) {
             {index + 1}/{count}
           </span>
         </>
+      ) : null}
+
+      {lightboxIndex !== null && listing.images[lightboxIndex] ? (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${listing.name} photo viewer`}
+          onClick={() => setLightboxIndex(null)}
+          onTouchStart={(event) => {
+            touchStartX.current = event.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(event) => {
+            const startX = touchStartX.current;
+            const endX = event.changedTouches[0]?.clientX;
+            touchStartX.current = null;
+            if (startX == null || endX == null || Math.abs(endX - startX) < 45) return;
+            lightboxGo(lightboxIndex + (endX < startX ? 1 : -1));
+          }}
+        >
+          <button type="button" className="icon-btn lightbox-close" aria-label="Close photo viewer" onClick={() => setLightboxIndex(null)}>
+            <Icon name="x" size={20} />
+          </button>
+          <div className="lightbox-stage" onClick={(event) => event.stopPropagation()}>
+            <ListingMedia
+              image={listing.images[lightboxIndex]}
+              art={listing.art}
+              alt={`${listing.name}, enlarged photo ${lightboxIndex + 1}`}
+              sizes="96vw"
+              priority
+            />
+          </div>
+          {listing.images.length > 1 ? (
+            <>
+              <button
+                type="button"
+                className="icon-btn lightbox-nav prev"
+                aria-label="Previous photo"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  lightboxGo(lightboxIndex - 1);
+                }}
+              >
+                <Icon name="back" size={20} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn lightbox-nav next"
+                aria-label="Next photo"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  lightboxGo(lightboxIndex + 1);
+                }}
+              >
+                <Icon name="chev" size={20} />
+              </button>
+              <span className="lightbox-count" aria-hidden="true">
+                {lightboxIndex + 1}/{listing.images.length}
+              </span>
+            </>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

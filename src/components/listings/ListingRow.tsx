@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { inr } from "@/lib/format";
+import { listingPath } from "@/lib/listing-slug";
 import { useAppState, useHydrated } from "@/lib/store/store";
 import { getUser, isMine } from "@/lib/store/selectors";
 import type { Listing } from "@/lib/types";
@@ -14,7 +15,7 @@ export function ListingRow({ listing }: { listing: Listing }) {
   const owner = getUser(state, listing.ownerId);
   const mine = hydrated && isMine(state, listing);
   return (
-    <Link href={`/items/${listing.id}`} className="row-card">
+    <Link href={listingPath(listing)} className="row-card">
       <div className="mthumb">
         <ListingMedia image={listing.images[0]} art={listing.art} alt={listing.name} sizes="74px" />
       </div>

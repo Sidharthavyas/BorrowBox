@@ -1,9 +1,10 @@
-import { ObjectId, type Document } from "mongodb";
-import { AREAS, cityForArea, coordsFor, distanceBetween } from "@/lib/data/places";
+import { MongoServerError, ObjectId, type Document } from "mongodb";
+import { coordsFor, distanceBetween } from "@/lib/data/places";
 import { api, created, HttpError, ok, readJson } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
 import { deliveryUrl, ownsAsset } from "@/lib/server/cloudinary";
 import { collections, type ListingDoc } from "@/lib/server/models";
+import { listingSlugCandidate } from "@/lib/server/listings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { listingToClient, publicUserToClient } from "@/lib/server/serializers";
 import { getSession, requireVerifiedSession } from "@/lib/server/session";
@@ -59,6 +60,9 @@ export const GET = api(async (request) => {
 
   if (session?.user.id) filter.ownerId = { $ne: session.user.id };
   if (parsed.cat !== "all") filter.category = parsed.cat;
+  if (parsed.city !== "any") filter.city = parsed.city;
+  if (parsed.area !== "any") filter.area = parsed.area;
+  if (parsed.condition !== "any") filter.condition = parsed.condition;
   if (parsed.avail !== "any") {
     filter.availability = parsed.avail === "week" ? { $in: ["now", "week"] } : parsed.avail;
   }
@@ -87,21 +91,32 @@ export const GET = api(async (request) => {
     ];
   }
 
-  const pipeline: Document[] = [{ $match: filter }];
-  if (parsed.rating !== "any") {
-    pipeline.push(
+  let docs: ListingDoc[];
+  if (parsed.rating === "any") {
+    // The common path avoids aggregation so MongoDB can use the filter/sort indexes directly.
+    docs = await collections.listings
+      .find(filter)
+      .sort({ createdAt: -1, id: -1 })
+      .limit(parsed.limit + 1)
+      .maxTimeMS(3_000)
+      .toArray();
+  } else {
+    const pipeline: Document[] = [
+      { $match: filter },
       { $lookup: { from: "profiles", localField: "ownerId", foreignField: "_id", as: "ownerProfile" } },
       { $unwind: "$ownerProfile" },
       { $match: { "ownerProfile.rating": { $gte: Number(parsed.rating) } } },
-    );
+      { $sort: { createdAt: -1, id: -1 } },
+      { $limit: parsed.limit + 1 },
+    ];
+    docs = (await collections.listings.aggregate<ListingDoc>(pipeline, { maxTimeMS: 3_000 }).toArray()) as ListingDoc[];
   }
-  pipeline.push({ $sort: { createdAt: -1, id: -1 } }, { $limit: parsed.limit + 1 });
-
-  const docs = (await collections.listings.aggregate<ListingDoc>(pipeline, { maxTimeMS: 3_000 }).toArray()) as ListingDoc[];
   const hasMore = docs.length > parsed.limit;
   const page = hasMore ? docs.slice(0, parsed.limit) : docs;
   const users = await publicUsers([...new Set(page.map((item) => item.ownerId))]);
-  const items = page.map((doc) => listingToClient(doc, distanceBetween(viewerPlace, doc.area)));
+  const items = page.map((doc) =>
+    listingToClient(doc, distanceBetween(viewerPlace, doc.area) ?? distanceBetween(viewerPlace, doc.city)),
+  );
 
   return ok({
     items,
@@ -114,13 +129,12 @@ export const POST = api(async (request) => {
   const session = await requireVerifiedSession(request);
   await enforceRateLimit(request, "listing-create", { windowMs: 60 * 60_000, max: 12, userId: session.user.id });
   const input = listingCreateSchema.parse(await readJson(request));
-  if (!AREAS.includes(input.area)) throw new HttpError(400, "Choose a supported pickup area.", "invalid_area");
   if (input.images.some((image) => !ownsAsset(session.user.id, image.publicId))) {
     throw new HttpError(403, "One or more images do not belong to your account.", "invalid_image_owner");
   }
 
   const now = new Date();
-  const coords = coordsFor(input.area);
+  const coords = coordsFor(input.area) ?? coordsFor(input.city);
   const doc: ListingDoc = {
     _id: new ObjectId(),
     id: crypto.randomUUID(),
@@ -138,7 +152,7 @@ export const POST = api(async (request) => {
     deposit: input.deposit,
     condition: input.condition,
     area: input.area,
-    city: cityForArea(input.area),
+    city: input.city,
     ...(coords ? { location: { type: "Point" as const, coordinates: [coords[1], coords[0]] as [number, number] } } : {}),
     description: input.description,
     tags: [...new Set(input.tags.map((tag) => tag.trim()).filter(Boolean))],
@@ -150,7 +164,19 @@ export const POST = api(async (request) => {
     updatedAt: now,
   };
 
-  await collections.listings.insertOne(doc);
+  let inserted = false;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    doc.slug = listingSlugCandidate(input.name, attempt);
+    try {
+      await collections.listings.insertOne(doc);
+      inserted = true;
+      break;
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000 && error.message.includes("listing_slug_unique")) continue;
+      throw error;
+    }
+  }
+  if (!inserted) throw new HttpError(409, "A share link could not be created for this item. Try a more specific name.", "slug_conflict");
   await audit({ actorId: session.user.id, action: "listing.created", targetType: "listing", targetId: doc.id });
   return created({ listing: listingToClient(doc, 0) });
 });

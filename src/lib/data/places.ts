@@ -1,7 +1,7 @@
 /**
  * Approximate locality centroids for Mumbai Metropolitan Region.
- * Used only to estimate rough distances between localities — never exact addresses.
- * Server APIs use these centroids for privacy-conscious geospatial search.
+ * Used only to estimate rough distances between known localities — never exact addresses.
+ * Custom localities remain fully usable for city/locality filtering even when no centroid is known.
  */
 export const AREA_COORDS: Record<string, readonly [number, number]> = {
   "Andheri West": [19.1364, 72.8296],
@@ -25,19 +25,68 @@ export const AREA_COORDS: Record<string, readonly [number, number]> = {
   Dombivli: [19.2094, 73.0939],
 };
 
-/** Localities a member can pick as their pickup area. */
-export const AREAS = Object.keys(AREA_COORDS);
+export interface PlaceOption {
+  city: string;
+  area: string;
+}
+
+/** Existing launch locations, now grouped so more localities can be added per city. */
+export const DEFAULT_PLACES: readonly PlaceOption[] = [
+  { city: "Mumbai", area: "Andheri West" },
+  { city: "Mumbai", area: "Andheri East" },
+  { city: "Mumbai", area: "Bandra West" },
+  { city: "Mumbai", area: "Powai" },
+  { city: "Mumbai", area: "Borivali" },
+  { city: "Mumbai", area: "Goregaon" },
+  { city: "Mumbai", area: "Malad" },
+  { city: "Mumbai", area: "Vile Parle" },
+  { city: "Mumbai", area: "Ghatkopar" },
+  { city: "Mumbai", area: "Kurla" },
+  { city: "Mumbai", area: "Dadar" },
+  { city: "Mumbai", area: "Lower Parel" },
+  { city: "Mumbai", area: "Worli" },
+  { city: "Mumbai", area: "BKC" },
+  { city: "Mumbai", area: "Thane" },
+  { city: "Mumbai", area: "Kandivali" },
+  { city: "Mumbai", area: "Dombivli" },
+  { city: "Navi Mumbai", area: "Vashi" },
+  { city: "Navi Mumbai", area: "Nerul" },
+];
+
+export const AREAS = [...new Set(DEFAULT_PLACES.map((place) => place.area))];
+export const CITIES = [...new Set(DEFAULT_PLACES.map((place) => place.city))];
+/** Backward-compatible browse choices. */
+export const LOCATIONS = [...new Set([...CITIES, ...["Andheri West", "Powai", "Bandra West", "Thane"]])];
 
 const CITY_COORDS: Record<string, readonly [number, number]> = {
   Mumbai: [19.076, 72.8777],
   "Navi Mumbai": [19.033, 73.0297],
 };
 
-/** Places a person can browse around. BorrowBox launches in the Mumbai region first. */
-export const LOCATIONS = ["Mumbai", "Andheri West", "Powai", "Bandra West", "Thane", "Navi Mumbai"];
+export function normalisePlacePart(value: string): string {
+  return value.trim().replace(/\s+/g, " ").slice(0, 80);
+}
 
 export function cityForArea(area: string): string {
-  return area === "Vashi" || area === "Nerul" ? "Navi Mumbai" : "Mumbai";
+  return DEFAULT_PLACES.find((place) => place.area === area)?.city ?? "Mumbai";
+}
+
+export function areasForCity(city: string, places: readonly PlaceOption[] = DEFAULT_PLACES): string[] {
+  return [...new Set(places.filter((place) => place.city === city).map((place) => place.area))].sort((a, b) => a.localeCompare(b));
+}
+
+export function mergePlaces(extra: readonly PlaceOption[] = []): PlaceOption[] {
+  const seen = new Set<string>();
+  return [...DEFAULT_PLACES, ...extra]
+    .map((place) => ({ city: normalisePlacePart(place.city), area: normalisePlacePart(place.area) }))
+    .filter((place) => {
+      if (!place.city || !place.area) return false;
+      const key = `${place.city.toLowerCase()}\u0000${place.area.toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.city.localeCompare(b.city) || a.area.localeCompare(b.area));
 }
 
 export function coordsFor(place: string): readonly [number, number] | null {

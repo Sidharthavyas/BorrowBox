@@ -13,6 +13,7 @@ import { apiRequest } from "@/lib/api/client";
 import { addDays, daysBetween, todayISO } from "@/lib/dates";
 import { firstName, inr, plural } from "@/lib/format";
 import { calculateBorrowCost } from "@/lib/pricing";
+import { listingPath } from "@/lib/listing-slug";
 import { createRequest } from "@/lib/store/actions";
 import { mergeState, useAppState } from "@/lib/store/store";
 import { getListing, getUser, pendingRequestFor } from "@/lib/store/selectors";
@@ -148,7 +149,7 @@ function RequestForm({ listing }: { listing: Listing }) {
 
   return (
     <div className="screen narrow fade">
-      <TitleBar title="Request to borrow" fallback={`/items/${listing.id}`} />
+      <TitleBar title="Request to borrow" fallback={listingPath(listing)} />
       <form onSubmit={(event) => void onSubmit(event)} noValidate>
         <div className="pad">
           <div className="panel item-summary">

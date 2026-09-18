@@ -1,8 +1,12 @@
 import { isCategoryId } from "@/lib/data/categories";
+import { CONDITIONS } from "@/lib/data/listings";
 
 export interface SearchFilters {
   q: string;
   cat: string;
+  city: string;
+  area: string;
+  condition: string;
   dist: string;
   price: string;
   rating: string;
@@ -12,6 +16,9 @@ export interface SearchFilters {
 export const DEFAULT_FILTERS: SearchFilters = {
   q: "",
   cat: "all",
+  city: "any",
+  area: "any",
+  condition: "any",
   dist: "any",
   price: "any",
   rating: "any",
@@ -49,10 +56,20 @@ export const AVAILABILITY_FILTERS: Option[] = [
   { value: "long", label: "Long term" },
 ];
 
+export const CONDITION_FILTERS: Option[] = [
+  { value: "any", label: "Any condition" },
+  ...CONDITIONS.map((value) => ({ value, label: value })),
+];
+
 const allowed = (options: Option[], value: string | null | undefined) =>
   options.some((option) => option.value === value) ? (value as string) : "any";
 
-/** Accepts untrusted URL params and returns only known filter values. */
+function safePlace(value: string | undefined): string {
+  const trimmed = value?.trim().slice(0, 80) ?? "";
+  return trimmed && trimmed !== "any" ? trimmed : "any";
+}
+
+/** Accepts untrusted URL params and returns only supported/safely bounded filter values. */
 export function parseFilters(params: Record<string, string | string[] | undefined>): SearchFilters {
   const one = (key: string) => {
     const value = params[key];
@@ -62,6 +79,9 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   return {
     q: (one("q") ?? "").slice(0, 80),
     cat: category && isCategoryId(category) ? category : "all",
+    city: safePlace(one("city")),
+    area: safePlace(one("area")),
+    condition: allowed(CONDITION_FILTERS, one("condition")),
     dist: allowed(DISTANCE_OPTIONS, one("dist")),
     price: allowed(PRICE_OPTIONS, one("price")),
     rating: allowed(RATING_OPTIONS, one("rating")),
@@ -80,7 +100,7 @@ export function filtersToQuery(filters: SearchFilters): string {
 }
 
 export function activeFilterCount(filters: SearchFilters): number {
-  return (["cat", "dist", "price", "rating", "avail"] as const).filter(
+  return (["cat", "city", "area", "condition", "dist", "price", "rating", "avail"] as const).filter(
     (key) => filters[key] !== "any" && filters[key] !== "all",
   ).length;
 }

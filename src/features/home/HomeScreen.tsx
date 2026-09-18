@@ -10,6 +10,7 @@ import { ListingRow } from "@/components/listings/ListingRow";
 import { Icon } from "@/components/ui/Icon";
 import { ItemArt } from "@/components/ui/ItemArt";
 import { CATEGORIES } from "@/lib/data/categories";
+import { DEFAULT_CATALOG, loadMarketplaceCatalog, type MarketplaceCatalog } from "@/lib/catalog";
 import { firstName } from "@/lib/format";
 import { useSession } from "@/lib/store/hooks";
 import { allListings, getListing, isMine, newestListings, viewerKey } from "@/lib/store/selectors";
@@ -19,11 +20,18 @@ export function HomeScreen() {
   const router = useRouter();
   const { state, hydrated, account } = useSession();
   const [query, setQuery] = useState("");
+  const [catalog, setCatalog] = useState<MarketplaceCatalog>(DEFAULT_CATALOG);
 
   // First visit on this device goes through the welcome screen, like the prototype.
   useEffect(() => {
     if (hydrated && !state.onboarded && !state.session) router.replace("/welcome");
   }, [hydrated, state.onboarded, state.session, router]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   const listings = useMemo(() => allListings(state), [state]);
   const nearby = useMemo(
@@ -42,6 +50,15 @@ export function HomeScreen() {
         : [],
     [hydrated, state],
   );
+
+  const categoryNav = [
+    CATEGORIES[0],
+    ...catalog.categories.map((category) => ({
+      id: category.id,
+      label: category.label,
+      icon: CATEGORIES.find((item) => item.id === category.id)?.icon ?? "grid",
+    })),
+  ];
 
   const onSearch = (event: FormEvent) => {
     event.preventDefault();
@@ -94,8 +111,8 @@ export function HomeScreen() {
       </section>
 
       <nav className="cats" aria-label="Categories">
-        {CATEGORIES.map((c) => (
-          <Link key={c.id} href={c.id === "all" ? "/search" : `/search?cat=${c.id}`} className="cat">
+        {categoryNav.map((c) => (
+          <Link key={c.id} href={c.id === "all" ? "/search" : `/search?cat=${encodeURIComponent(c.id)}`} className="cat">
             <Icon name={c.icon} size={22} />
             <span>{c.label}</span>
           </Link>

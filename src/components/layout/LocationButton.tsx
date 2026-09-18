@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Icon } from "@/components/ui/Icon";
-import { LOCATIONS } from "@/lib/data/places";
+import { DEFAULT_CATALOG, loadMarketplaceCatalog, type MarketplaceCatalog } from "@/lib/catalog";
+import { areasForCity } from "@/lib/data/places";
 import { setLocation } from "@/lib/store/actions";
 import { useAppState, useHydrated } from "@/lib/store/store";
 import { toast } from "@/lib/toast";
@@ -12,7 +13,17 @@ export function LocationButton({ variant = "inline" }: { variant?: "inline" | "m
   const state = useAppState();
   const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<MarketplaceCatalog>(DEFAULT_CATALOG);
   const location = hydrated ? state.location : "Mumbai";
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    return () => controller.abort();
+  }, [open]);
+
+  const cities = [...new Set(catalog.places.map((place) => place.city))];
 
   const choose = (place: string) => {
     setLocation(place);
@@ -41,21 +52,36 @@ export function LocationButton({ variant = "inline" }: { variant?: "inline" | "m
         </button>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Browse near">
-        <p className="tiny">BorrowBox is live across the Mumbai region first.</p>
+        <p className="tiny">Choose a city or a specific locality to browse nearby items.</p>
         <div className="choice-list mt8" role="radiogroup" aria-label="Location">
-          {LOCATIONS.map((place) => (
-            <button
-              key={place}
-              type="button"
-              role="radio"
-              aria-checked={place === location}
-              className="choice"
-              onClick={() => choose(place)}
-            >
-              <Icon name="pin" size={18} color="var(--olive)" />
-              {place}
-              <span className="tick">{place === location ? <Icon name="check" size={14} /> : null}</span>
-            </button>
+          {cities.map((city) => (
+            <div key={city}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={city === location}
+                className="choice"
+                onClick={() => choose(city)}
+              >
+                <Icon name="pin" size={18} color="var(--olive)" />
+                <strong>{city}</strong>
+                <span className="tick">{city === location ? <Icon name="check" size={14} /> : null}</span>
+              </button>
+              {areasForCity(city, catalog.places).map((place) => (
+                <button
+                  key={`${city}-${place}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={place === location}
+                  className="choice location-child"
+                  onClick={() => choose(place)}
+                >
+                  <span aria-hidden="true" />
+                  {place}
+                  <span className="tick">{place === location ? <Icon name="check" size={14} /> : null}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </Sheet>

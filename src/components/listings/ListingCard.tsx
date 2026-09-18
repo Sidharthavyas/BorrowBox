@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { inr } from "@/lib/format";
+import { listingPath } from "@/lib/listing-slug";
 import { useAppState, useHydrated } from "@/lib/store/store";
 import { distanceTo, getUser, isMine } from "@/lib/store/selectors";
 import type { Listing } from "@/lib/types";
@@ -21,7 +22,7 @@ export function ListingCard({ listing, priority }: { listing: Listing; priority?
 
   return (
     <article className="card">
-      <Link href={`/items/${listing.id}`} className="card-link">
+      <Link href={listingPath(listing)} className="card-link">
         <div className="thumb">
           <ListingMedia
             image={listing.images[0]}

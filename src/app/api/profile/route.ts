@@ -1,4 +1,4 @@
-import { cityForArea, AREAS } from "@/lib/data/places";
+import { cityForArea } from "@/lib/data/places";
 import { api, HttpError, ok, readJson } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
 import { auth } from "@/lib/server/auth";
@@ -33,10 +33,10 @@ export const PATCH = api(async (request) => {
   const patch: Record<string, unknown> = { updatedAt: new Date() };
   if (input.phone !== undefined) patch.phone = input.phone;
   if (input.bio !== undefined) patch.bio = input.bio;
+  if (input.city !== undefined) patch.city = input.city;
   if (input.area !== undefined) {
-    if (!AREAS.includes(input.area)) throw new HttpError(400, "Choose a supported area.", "invalid_area");
     patch.area = input.area;
-    patch.city = cityForArea(input.area);
+    if (input.city === undefined) patch.city = cityForArea(input.area);
   }
   if (input.notificationPrefs !== undefined) patch.notificationPrefs = input.notificationPrefs;
   if (input.markNotificationsSeen) patch.notificationsSeenAt = new Date();

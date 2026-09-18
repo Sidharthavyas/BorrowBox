@@ -118,6 +118,7 @@ export type ListingStatus = "active" | "paused" | "deleted";
 export interface ListingDoc {
   _id: ObjectId;
   id: string;
+  slug?: string;
   ownerId: string;
   name: string;
   category: CategoryId;

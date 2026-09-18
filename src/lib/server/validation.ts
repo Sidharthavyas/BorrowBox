@@ -1,9 +1,16 @@
 import "server-only";
 import { z } from "zod";
 
-const category = z.enum(["study", "elec", "out", "fash", "sport", "tools", "home", "game"]);
+const category = z
+  .string()
+  .trim()
+  .min(2)
+  .max(48)
+  .regex(/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/, "Use a valid category.")
+  .refine((value) => value !== "all", "Choose a specific category.");
 const condition = z.enum(["Like New", "Good", "Used"]);
 const availability = z.enum(["now", "week", "weekends", "long"]);
+const placePart = z.string().trim().min(2).max(80);
 const art = z.enum([
   "tripod",
   "calculator",
@@ -26,12 +33,14 @@ const art = z.enum([
 ]);
 
 export const publicIdSchema = z.string().uuid();
+export const listingRouteKeySchema = z.string().trim().min(2).max(120).regex(/^[a-zA-Z0-9-]+$/);
 export const authUserIdSchema = z.string().min(8).max(128);
 
 export const profilePatchSchema = z.object({
   name: z.string().trim().min(2).max(40).optional(),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Use a valid 10-digit Indian mobile number.").optional(),
-  area: z.string().trim().min(2).max(80).optional(),
+  city: placePart.optional(),
+  area: placePart.optional(),
   bio: z.string().trim().max(160).optional(),
   notificationPrefs: z
     .object({
@@ -57,7 +66,8 @@ export const listingCreateSchema = z.object({
   pricePerDay: z.number().int().min(0).max(10_000),
   deposit: z.number().int().min(0).max(100_000),
   condition,
-  area: z.string().trim().min(2).max(80),
+  city: placePart,
+  area: placePart,
   description: z.string().trim().max(500),
   tags: z.array(z.string().trim().min(1).max(40)).max(12),
   availability,
@@ -71,6 +81,9 @@ export const listingPatchSchema = listingCreateSchema.partial().refine((value) =
 export const searchSchema = z.object({
   q: z.string().trim().max(80).default(""),
   cat: z.union([category, z.literal("all")]).default("all"),
+  city: z.string().trim().max(80).default("any"),
+  area: z.string().trim().max(80).default("any"),
+  condition: z.union([condition, z.literal("any")]).default("any"),
   dist: z.enum(["any", "1", "3", "5"]).default("any"),
   price: z.enum(["any", "free", "u50", "50to200", "200p"]).default("any"),
   rating: z.enum(["any", "4.5", "4.8"]).default("any"),

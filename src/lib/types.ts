@@ -2,7 +2,7 @@ import type { ArtKey } from "@/components/ui/art-paths";
 
 export type { ArtKey };
 
-export type CategoryId = "study" | "elec" | "out" | "fash" | "sport" | "tools" | "home" | "game";
+export type CategoryId = string;
 
 export type Condition = "Like New" | "Good" | "Used";
 
@@ -23,6 +23,7 @@ export interface ListingImage {
 
 export interface Listing {
   id: string;
+  slug: string;
   name: string;
   category: CategoryId;
   art: ArtKey;
@@ -124,6 +125,7 @@ export interface ListingDraft {
   deposit: string;
   condition: Condition;
   availability: AvailabilityKey;
+  city: string;
   area: string;
   art: ArtKey;
   images: ListingImage[];

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenSkeleton } from "@/components/ui/Skeleton";
 import { inr } from "@/lib/format";
+import { listingPath } from "@/lib/listing-slug";
 import { useSession } from "@/lib/store/hooks";
 import { getListing } from "@/lib/store/selectors";
 
@@ -48,7 +49,7 @@ export function PublishedScreen({ id }: { id: string }) {
         </div>
       </div>
       <div className="pad mt24 btn-stack">
-        <Link href={`/items/${listing.id}`} className="btn btn-primary">
+        <Link href={listingPath(listing)} className="btn btn-primary">
           View listing
         </Link>
         <Link href="/" className="btn btn-ghost">

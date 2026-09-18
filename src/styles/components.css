@@ -1517,3 +1517,12 @@ input[type="date"].input::-webkit-date-and-time-value {
 .sheet-body {
   padding: 4px var(--pad) calc(22px + var(--safe-bottom));
 }
+
+/* Dynamic location/search controls */
+.location-child {
+  padding-left: 36px;
+  font-weight: 500;
+}
+.filter-select {
+  margin-top: 6px;
+}

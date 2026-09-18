@@ -35,7 +35,7 @@ export function newestListings(state: AppState, count: number): Listing[] {
 }
 
 export function getListing(state: AppState, id: string): Listing | undefined {
-  return state.listings.find((listing) => listing.id === id);
+  return state.listings.find((listing) => listing.id === id || listing.slug === id);
 }
 
 export function isMine(state: AppState, listing: Listing): boolean {
@@ -44,8 +44,10 @@ export function isMine(state: AppState, listing: Listing): boolean {
 
 export function distanceTo(state: AppState, listing: Listing): number | null {
   if (listing.distanceKm != null) return listing.distanceKm;
-  const from = currentAccount(state)?.area || state.location;
-  return distanceBetween(from, listing.area);
+  const account = currentAccount(state);
+  const fromArea = account?.area || state.location;
+  const fromCity = account?.city || state.location;
+  return distanceBetween(fromArea, listing.area) ?? distanceBetween(fromCity, listing.city);
 }
 
 export function favoritesOf(state: AppState): string[] {

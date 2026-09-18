@@ -10,8 +10,15 @@ async function createIndexes() {
   await Promise.all([
     collections.listings.createIndexes([
       { key: { id: 1 }, unique: true, name: "listing_public_id_unique" },
+      { key: { slug: 1 }, unique: true, sparse: true, name: "listing_slug_unique" },
       { key: { ownerId: 1, status: 1, createdAt: -1 }, name: "listing_owner_status_created" },
+      { key: { status: 1, createdAt: -1, id: -1 }, name: "listing_status_created" },
+      // Preserve the existing production index spec/name to avoid an index-options conflict on deploy.
       { key: { status: 1, category: 1, pricePerDay: 1, createdAt: -1 }, name: "listing_search_filters" },
+      { key: { status: 1, city: 1, area: 1, createdAt: -1, id: -1 }, name: "listing_city_area_created" },
+      { key: { status: 1, area: 1, createdAt: -1, id: -1 }, name: "listing_area_created" },
+      { key: { status: 1, condition: 1, createdAt: -1, id: -1 }, name: "listing_condition_created" },
+      { key: { status: 1, availability: 1, createdAt: -1, id: -1 }, name: "listing_availability_created" },
       { key: { name: "text", description: "text", tags: "text", area: "text" }, name: "listing_text" },
       { key: { location: "2dsphere" }, sparse: true, name: "listing_geo" },
     ]),

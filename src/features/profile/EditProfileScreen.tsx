@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { Field, fieldA11y } from "@/components/forms/Field";
 import { TitleBar } from "@/components/layout/TopBars";
 import { Icon } from "@/components/ui/Icon";
-import { AREAS } from "@/lib/data/places";
+import { DEFAULT_CATALOG, loadMarketplaceCatalog, type MarketplaceCatalog } from "@/lib/catalog";
+import { areasForCity } from "@/lib/data/places";
 import { updateProfile } from "@/lib/store/actions";
 import { toast } from "@/lib/toast";
 import type { Account } from "@/lib/types";
@@ -24,10 +25,21 @@ export function EditProfileScreen() {
 function EditForm({ account, header }: { account: Account; header: React.ReactNode }) {
   const router = useRouter();
   const [name, setName] = useState(account.name);
-  const [area, setArea] = useState(AREAS.includes(account.area) ? account.area : AREAS[0]);
+  const [city, setCity] = useState(account.city || "Mumbai");
+  const [area, setArea] = useState(account.area || "Andheri West");
+  const [catalog, setCatalog] = useState<MarketplaceCatalog>(DEFAULT_CATALOG);
   const [bio, setBio] = useState(account.bio);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const cityOptions = [...new Set([...catalog.places.map((place) => place.city), city])];
+  const areaOptions = [...new Set([...areasForCity(city, catalog.places), area])];
 
   const nameError = submitted ? validatePersonName(name) : undefined;
   const bioError = bio.length > LIMITS.bioMax ? `Keep it under ${LIMITS.bioMax} characters.` : undefined;
@@ -35,9 +47,9 @@ function EditForm({ account, header }: { account: Account; header: React.ReactNo
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (validatePersonName(name) || bioError) return;
+    if (validatePersonName(name) || bioError || city.trim().length < 2 || area.trim().length < 2) return;
     setPending(true);
-    const result = await updateProfile({ name, area, bio });
+    const result = await updateProfile({ name, city, area, bio });
     setPending(false);
     if (!result.ok) return toast(result.error);
     toast("Profile saved");
@@ -63,20 +75,42 @@ function EditForm({ account, header }: { account: Account; header: React.ReactNo
             {...fieldA11y("p-name", nameError)}
           />
         </Field>
+        <Field id="p-city" label="City" error={submitted && city.trim().length < 2 ? "Enter your city." : undefined}>
+          <input
+            className="input"
+            list="profile-city-options"
+            value={city}
+            onChange={(e) => {
+              setCity(e.target.value);
+              if (area && !areasForCity(e.target.value, catalog.places).includes(area)) setArea("");
+            }}
+            {...fieldA11y("p-city", submitted && city.trim().length < 2 ? "Enter your city." : undefined)}
+          />
+          <datalist id="profile-city-options">
+            {cityOptions.map((value) => <option key={value} value={value} />)}
+          </datalist>
+        </Field>
         <Field
           id="p-area"
           label="Area"
+          hint="you can type a new locality"
+          error={submitted && area.trim().length < 2 ? "Enter your locality." : undefined}
           note={
             <p className="field-note">
               <Icon name="eye" size={12} /> Only your area is shown, never your address.
             </p>
           }
         >
-          <select id="p-area" className="input" value={area} onChange={(e) => setArea(e.target.value)}>
-            {AREAS.map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
+          <input
+            className="input"
+            list="profile-area-options"
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            {...fieldA11y("p-area", submitted && area.trim().length < 2 ? "Enter your locality." : undefined)}
+          />
+          <datalist id="profile-area-options">
+            {areaOptions.map((value) => <option key={value} value={value} />)}
+          </datalist>
         </Field>
         <Field
           id="p-bio"

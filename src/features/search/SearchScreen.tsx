@@ -6,10 +6,13 @@ import { ListingCard } from "@/components/listings/ListingCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { apiRequest } from "@/lib/api/client";
-import { CATEGORIES } from "@/lib/data/categories";
+import { categoryLabel } from "@/lib/data/categories";
+import { DEFAULT_CATALOG, loadMarketplaceCatalog, type MarketplaceCatalog } from "@/lib/catalog";
+import { areasForCity } from "@/lib/data/places";
 import { plural } from "@/lib/format";
 import {
   AVAILABILITY_FILTERS,
+  CONDITION_FILTERS,
   DEFAULT_FILTERS,
   DISTANCE_OPTIONS,
   PRICE_OPTIONS,
@@ -21,12 +24,17 @@ import {
 import { mergeState, useAppState } from "@/lib/store/store";
 import type { Account, Listing } from "@/lib/types";
 
-const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c.id as string, label: c.label }));
-
 export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters }) {
   const state = useAppState();
   const [filters, setFilters] = useState<SearchFilters>(initialFilters);
-  const [moreOpen, setMoreOpen] = useState(initialFilters.rating !== "any" || initialFilters.avail !== "any");
+  const [catalog, setCatalog] = useState<MarketplaceCatalog>(DEFAULT_CATALOG);
+  const [moreOpen, setMoreOpen] = useState(
+    initialFilters.city !== "any" ||
+      initialFilters.area !== "any" ||
+      initialFilters.condition !== "any" ||
+      initialFilters.rating !== "any" ||
+      initialFilters.avail !== "any",
+  );
   const deferred = useDeferredValue(filters);
   const [results, setResults] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +43,14 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
   const [searchError, setSearchError] = useState("");
   const [loadMoreError, setLoadMoreError] = useState("");
   const activeCount = activeFilterCount(filters);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadMarketplaceCatalog(controller.signal)
+      .then(setCatalog)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,8 +101,31 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
     return () => clearTimeout(t);
   }, [filters]);
 
+  const categoryOptions = [
+    { value: "all", label: "All" },
+    ...catalog.categories.map((category) => ({ value: category.id, label: category.label })),
+  ];
+  if (filters.cat !== "all" && !categoryOptions.some((option) => option.value === filters.cat)) {
+    categoryOptions.push({ value: filters.cat, label: categoryLabel(filters.cat) });
+  }
+  const cities = [...new Set(catalog.places.map((place) => place.city))];
+  const areaChoices = [
+    ...new Set([
+      ...(filters.city === "any"
+        ? catalog.places.map((place) => place.area)
+        : areasForCity(filters.city, catalog.places)),
+      ...(filters.area !== "any" ? [filters.area] : []),
+    ]),
+  ];
+
   const set = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) =>
     setFilters((f) => ({ ...f, [key]: value }));
+  const setCity = (city: string) =>
+    setFilters((current) => ({
+      ...current,
+      city,
+      area: city === "any" || current.area === "any" || areasForCity(city, catalog.places).includes(current.area) ? current.area : "any",
+    }));
   const clearAll = () => setFilters({ ...DEFAULT_FILTERS });
 
   const loadMore = async () => {
@@ -174,7 +213,7 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
           <ChipGroup
             label="Category"
             hideLabel
-            options={CATEGORY_OPTIONS}
+            options={categoryOptions}
             value={filters.cat}
             onChange={(v) => set("cat", v)}
           />
@@ -197,6 +236,28 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
             onChange={(v) => set("price", v)}
           />
           <div id="more-filters" className={moreOpen ? "" : "collapsed-mobile"}>
+            <p className="filter-label">City</p>
+            <select className="input filter-select" value={filters.city} onChange={(event) => setCity(event.target.value)}>
+              <option value="any">Any city</option>
+              {cities.map((city) => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+            <p className="filter-label">Locality</p>
+            <select className="input filter-select" value={filters.area} onChange={(event) => set("area", event.target.value)}>
+              <option value="any">Any locality</option>
+              {areaChoices.map((area) => (
+                <option key={area} value={area}>{area}</option>
+              ))}
+            </select>
+            <p className="filter-label">Condition</p>
+            <ChipGroup
+              label="Condition"
+              hideLabel
+              options={CONDITION_FILTERS}
+              value={filters.condition}
+              onChange={(v) => set("condition", v)}
+            />
             <p className="filter-label">Owner rating</p>
             <ChipGroup
               label="Owner rating"
