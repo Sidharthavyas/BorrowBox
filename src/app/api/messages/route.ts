@@ -2,7 +2,8 @@ import type { Filter } from "mongodb";
 import { api, HttpError, ok } from "@/lib/server/http";
 import { collections, type ConversationDoc } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { messageToClient, publicUserToClient } from "@/lib/server/serializers";
+import { messageToClient } from "@/lib/server/serializers";
+import { loadPublicUsers } from "@/lib/server/trust-profile";
 import { requireVerifiedSession } from "@/lib/server/session";
 
 export const runtime = "nodejs";
@@ -50,10 +51,7 @@ export const GET = api(async (request) => {
     query.$and = [
       { lastMessageAt: { $ne: null } },
       {
-        $or: [
-          { lastMessageAt: { $lt: cursorDate } },
-          { lastMessageAt: cursorDate, id: { $lt: cursor.id } },
-        ],
+        $or: [{ lastMessageAt: { $lt: cursorDate } }, { lastMessageAt: cursorDate, id: { $lt: cursor.id } }],
       },
     ];
   }
@@ -74,15 +72,7 @@ export const GET = api(async (request) => {
   const otherIds = conversations.map(
     (conversation) => conversation.participantIds.find((id) => id !== session.user.id) ?? session.user.id,
   );
-  const [users, profiles] = await Promise.all([
-    collections.authUsers.find({ id: { $in: otherIds } }).toArray(),
-    collections.profiles.find({ _id: { $in: otherIds } }).toArray(),
-  ]);
-  const profileMap = new Map(profiles.map((profile) => [profile._id, profile]));
-  const publicUsers = Object.fromEntries(users.flatMap((user) => {
-    const profile = profileMap.get(user.id);
-    return profile ? [[user.id, publicUserToClient(user, profile)]] : [];
-  }));
+  const publicUsers = await loadPublicUsers(otherIds);
 
   return ok({
     conversations: conversations.map((conversation, index) => ({

@@ -5,7 +5,8 @@ import { deliveryUrl, destroyImage, ownsAsset } from "@/lib/server/cloudinary";
 import { findListingByRouteKey, listingCanonicalSlug } from "@/lib/server/listings";
 import { collections } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { listingToClient, publicUserToClient } from "@/lib/server/serializers";
+import { listingToClient } from "@/lib/server/serializers";
+import { loadPublicUser } from "@/lib/server/trust-profile";
 import { getSession, requireVerifiedSession } from "@/lib/server/session";
 import { listingPatchSchema, listingRouteKeySchema } from "@/lib/server/validation";
 
@@ -25,17 +26,11 @@ export const GET = api(async (request, context) => {
     throw new HttpError(404, "This listing is no longer available.", "not_found");
   }
 
-  const [owner, profile] = await Promise.all([
-    collections.authUsers.findOne({ id: listing.ownerId }),
-    collections.profiles.findOne({ _id: listing.ownerId }),
-  ]);
+  const owner = await loadPublicUser(listing.ownerId);
   const place = new URL(request.url).searchParams.get("location") || "Mumbai";
   return ok({
-    listing: listingToClient(
-      listing,
-      distanceBetween(place, listing.area) ?? distanceBetween(place, listing.city),
-    ),
-    owner: owner && profile ? publicUserToClient(owner, profile) : null,
+    listing: listingToClient(listing, distanceBetween(place, listing.area) ?? distanceBetween(place, listing.city)),
+    owner,
   });
 });
 
@@ -87,7 +82,10 @@ export const PATCH = api(async (request, context) => {
       .filter((value): value is string => Boolean(value && !kept.has(value)));
     const referenced = removed.length
       ? await collections.requests
-          .find({ "listingSnapshot.image.publicId": { $in: removed } }, { projection: { "listingSnapshot.image.publicId": 1 } })
+          .find(
+            { "listingSnapshot.image.publicId": { $in: removed } },
+            { projection: { "listingSnapshot.image.publicId": 1 } },
+          )
           .toArray()
       : [];
     const retained = new Set(
@@ -95,7 +93,9 @@ export const PATCH = api(async (request, context) => {
         request.listingSnapshot.image?.publicId ? [request.listingSnapshot.image.publicId] : [],
       ),
     );
-    await Promise.allSettled(removed.filter((publicId) => !retained.has(publicId)).map((publicId) => destroyImage(publicId)));
+    await Promise.allSettled(
+      removed.filter((publicId) => !retained.has(publicId)).map((publicId) => destroyImage(publicId)),
+    );
   }
 
   await audit({ actorId: session.user.id, action: "listing.updated", targetType: "listing", targetId: current.id });
@@ -107,16 +107,21 @@ export const DELETE = api(async (request, context) => {
   await enforceRateLimit(request, "listing-delete", { windowMs: 60_000, max: 20, userId: session.user.id });
   const { listing } = await routeListing(context);
   if (!listing) throw new HttpError(404, "Listing not found.", "not_found");
-  if (listing.ownerId !== session.user.id) throw new HttpError(403, "You can only delete your own listing.", "forbidden");
+  if (listing.ownerId !== session.user.id)
+    throw new HttpError(403, "You can only delete your own listing.", "forbidden");
 
   const activeRequest = await collections.requests.findOne({
     listingId: listing.id,
     status: { $in: ["accepted", "ready_for_pickup", "borrowed", "return_pending"] },
   });
-  if (activeRequest) throw new HttpError(409, "Finish the active exchange before deleting this listing.", "active_exchange");
+  if (activeRequest)
+    throw new HttpError(409, "Finish the active exchange before deleting this listing.", "active_exchange");
 
   const now = new Date();
-  await collections.listings.updateOne({ id: listing.id, ownerId: session.user.id }, { $set: { status: "deleted", updatedAt: now } });
+  await collections.listings.updateOne(
+    { id: listing.id, ownerId: session.user.id },
+    { $set: { status: "deleted", updatedAt: now } },
+  );
   await Promise.all([
     collections.favorites.deleteMany({ listingId: listing.id }),
     collections.requests.updateMany(
@@ -126,9 +131,7 @@ export const DELETE = api(async (request, context) => {
   ]);
   const historicalRequest = await collections.requests.findOne({ listingId: listing.id });
   if (!historicalRequest) {
-    await Promise.allSettled(
-      listing.images.flatMap((image) => (image.publicId ? [destroyImage(image.publicId)] : [])),
-    );
+    await Promise.allSettled(listing.images.flatMap((image) => (image.publicId ? [destroyImage(image.publicId)] : [])));
   }
   await audit({ actorId: session.user.id, action: "listing.deleted", targetType: "listing", targetId: listing.id });
   return noContent();

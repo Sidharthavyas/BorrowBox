@@ -1,19 +1,11 @@
 import type { ArtKey } from "@/components/ui/art-paths";
+import type { RiskTier } from "@/lib/risk-tier";
 
-export type { ArtKey };
-
+export type { ArtKey, RiskTier };
 export type CategoryId = string;
-
 export type Condition = "Like New" | "Good" | "Used";
-
-/** Normalised availability bucket, used by search filters. */
 export type AvailabilityKey = "now" | "week" | "weekends" | "long";
 
-/**
- * An image attached to a listing.
- * `src` is a Cloudinary delivery URL. `publicId` is the private asset identifier
- * used by the server for ownership checks and cleanup.
- */
 export interface ListingImage {
   src: string;
   width: number;
@@ -32,10 +24,8 @@ export interface Listing {
   deposit: number;
   condition: Condition;
   ownerId: string;
-  /** Approximate locality only. Exact addresses are never stored or shown. */
   area: string;
   city: string;
-  /** Approximate distance from the current viewer when computed server-side. */
   distanceKm: number | null;
   description: string;
   tags: string[];
@@ -45,27 +35,33 @@ export interface Listing {
 }
 
 export interface Verification {
-  phone: boolean;
   email: boolean;
-  studentId: boolean;
 }
 
-/** Everything about a member that is safe to show to other people. */
+export type ReliabilityLabel = "Returns on time" | "Usually returns on time";
+
+/** Explicit server-projected fields that are safe to show publicly. */
 export interface PublicUser {
   id: string;
   name: string;
+  image?: string | null;
   area: string;
   city: string;
-  rating: number | null;
-  exchanges: number;
-  lent: number;
-  borrowed: number;
+  completedExchanges: number;
+  completedLends: number;
+  completedBorrows: number;
+  ratingAsBorrower: number | null;
+  borrowerReviewCount: number;
+  ratingAsLender: number | null;
+  lenderReviewCount: number;
+  reliabilityLabel: ReliabilityLabel | null;
+  newToBorrowBox: boolean;
   bio: string;
   memberSince: string;
   verification: Verification;
 }
 
-/** A signed-in member account. Contact details are only returned to the account holder. */
+/** Contact fields are returned only to the signed-in account owner. */
 export interface Account extends PublicUser {
   email: string;
   phone: string;
@@ -82,10 +78,52 @@ export type RequestStatus =
   | "cancelled"
   | "expired";
 
+export interface ConditionEvidence {
+  acknowledged: boolean;
+  notes: string;
+  accessories: string[];
+  serialNumber: string;
+  existingDamage: string;
+  confirmedAt: number | null;
+}
+
+export interface VerificationSummary {
+  startedAt: number | null;
+  confirmedAt: number | null;
+  verifiedAt: number | null;
+  expiresAt: number | null;
+  method: "pin" | null;
+}
+
+export interface DepositSummary {
+  agreedAmount: number;
+  borrowerGivenAt: number | null;
+  lenderReceivedAt: number | null;
+  lenderReturnedAt: number | null;
+  borrowerReceivedAt: number | null;
+}
+
+export interface ExchangeSummary {
+  id: string;
+  riskTier: RiskTier;
+  pickupAt: number | null;
+  returnedAt: number | null;
+  completedAt: number | null;
+  overdue: boolean;
+  returnConfirmBy: number | null;
+  pickupEvidence: ListingImage[];
+  returnEvidence: ListingImage[];
+  pickupCondition: ConditionEvidence | null;
+  returnCondition: ConditionEvidence | null;
+  handover: VerificationSummary;
+  returnVerification: VerificationSummary;
+  deposit: DepositSummary;
+  hasOpenDispute: boolean;
+}
+
 export interface BorrowRequest {
   id: string;
   listingId: string;
-  /** Kept so the request still reads correctly if the listing is removed later. */
   listingSnapshot: Pick<Listing, "name" | "art" | "pricePerDay"> & { image?: ListingImage };
   borrowerId: string;
   ownerId: string;
@@ -96,8 +134,12 @@ export interface BorrowRequest {
   deposit: number;
   status: RequestStatus;
   message: string;
+  cancellationReason: string | null;
+  cancelledAt: number | null;
+  cancelledBy: string | null;
   createdAt: number;
   updatedAt: number;
+  exchange?: ExchangeSummary | null;
 }
 
 export interface ChatMessage {
@@ -115,6 +157,26 @@ export interface Review {
   rating: number;
   text: string;
   when: string;
+  publication: "published" | "pending";
+  revealAt: number | null;
+}
+
+export interface Dispute {
+  id: string;
+  exchangeId: string;
+  requestId: string;
+  openedBy: string;
+  otherParty: string;
+  type: string;
+  description: string;
+  requestedAmount: number | null;
+  evidence: ListingImage[];
+  status: "open" | "awaiting_response" | "under_review" | "resolved" | "rejected" | "withdrawn";
+  responseText: string | null;
+  responseEvidence: ListingImage[];
+  responseDueAt: number | null;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ListingDraft {
@@ -142,14 +204,11 @@ export interface AppState {
   location: string;
   session: { accountId: string } | null;
   accounts: Record<string, Account>;
-  /** Server-backed listings currently cached by the client. */
   listings: Listing[];
-  /** Keyed by account id, or `guest` when signed out. */
   favorites: Record<string, string[]>;
   recentlyViewed: Record<string, string[]>;
   drafts: Record<string, ListingDraft | undefined>;
   requests: BorrowRequest[];
-  /** Keyed by `threadKey(a, b)`. */
   threads: Record<string, ChatMessage[]>;
   notificationPrefs: Record<string, NotificationPrefs>;
   notificationsSeenAt: Record<string, number>;

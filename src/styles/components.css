@@ -1526,3 +1526,104 @@ input[type="date"].input::-webkit-date-and-time-value {
 .filter-select {
   margin-top: 6px;
 }
+
+/* ============================================================
+   Trust & Safety V1
+   ============================================================ */
+.av img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.trust-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.trust-role-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--sage);
+  border-radius: var(--r-tile);
+  background: var(--white);
+}
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.check-row input {
+  margin-top: 3px;
+  accent-color: var(--ink);
+}
+.pin-card {
+  padding: 14px;
+  border: 1px solid var(--sage);
+  border-radius: var(--r-tile);
+  background: var(--lime-soft);
+}
+.pin-code {
+  margin: 10px 0 6px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+.pin-input {
+  letter-spacing: 0.2em;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .trust-role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.evidence-thumb,
+.evidence-add {
+  position: relative;
+  min-height: 86px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--sage);
+  background: var(--white);
+}
+.evidence-thumb img {
+  width: 100%;
+  height: 100%;
+  min-height: 86px;
+  display: block;
+  object-fit: cover;
+}
+.evidence-thumb .remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(20, 24, 21, 0.78);
+}
+.evidence-add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 8px;
+  color: var(--olive);
+  font-size: 12px;
+  font-weight: 700;
+  border-style: dashed;
+}

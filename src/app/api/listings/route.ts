@@ -6,7 +6,8 @@ import { deliveryUrl, ownsAsset } from "@/lib/server/cloudinary";
 import { collections, type ListingDoc } from "@/lib/server/models";
 import { listingSlugCandidate } from "@/lib/server/listings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { listingToClient, publicUserToClient } from "@/lib/server/serializers";
+import { listingToClient } from "@/lib/server/serializers";
+import { loadPublicUsers } from "@/lib/server/trust-profile";
 import { getSession, requireVerifiedSession } from "@/lib/server/session";
 import { listingCreateSchema, searchSchema } from "@/lib/server/validation";
 
@@ -15,7 +16,9 @@ export const runtime = "nodejs";
 type Cursor = { createdAt: string; id: string };
 
 function encodeCursor(doc: ListingDoc): string {
-  return Buffer.from(JSON.stringify({ createdAt: doc.createdAt.toISOString(), id: doc.id } satisfies Cursor)).toString("base64url");
+  return Buffer.from(JSON.stringify({ createdAt: doc.createdAt.toISOString(), id: doc.id } satisfies Cursor)).toString(
+    "base64url",
+  );
 }
 
 function decodeCursor(raw?: string): Cursor | null {
@@ -37,18 +40,7 @@ function priceQuery(value: string): Document | undefined {
 }
 
 async function publicUsers(ids: string[]) {
-  if (!ids.length) return {};
-  const [users, profiles] = await Promise.all([
-    collections.authUsers.find({ id: { $in: ids } }).toArray(),
-    collections.profiles.find({ _id: { $in: ids } }).toArray(),
-  ]);
-  const profileMap = new Map(profiles.map((profile) => [profile._id, profile]));
-  return Object.fromEntries(
-    users.flatMap((user) => {
-      const profile = profileMap.get(user.id);
-      return profile ? [[user.id, publicUserToClient(user, profile)]] : [];
-    }),
-  );
+  return loadPublicUsers(ids);
 }
 
 export const GET = api(async (request) => {
@@ -153,7 +145,9 @@ export const POST = api(async (request) => {
     condition: input.condition,
     area: input.area,
     city: input.city,
-    ...(coords ? { location: { type: "Point" as const, coordinates: [coords[1], coords[0]] as [number, number] } } : {}),
+    ...(coords
+      ? { location: { type: "Point" as const, coordinates: [coords[1], coords[0]] as [number, number] } }
+      : {}),
     description: input.description,
     tags: [...new Set(input.tags.map((tag) => tag.trim()).filter(Boolean))],
     availability: input.availability,
@@ -172,11 +166,17 @@ export const POST = api(async (request) => {
       inserted = true;
       break;
     } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000 && error.message.includes("listing_slug_unique")) continue;
+      if (error instanceof MongoServerError && error.code === 11000 && error.message.includes("listing_slug_unique"))
+        continue;
       throw error;
     }
   }
-  if (!inserted) throw new HttpError(409, "A share link could not be created for this item. Try a more specific name.", "slug_conflict");
+  if (!inserted)
+    throw new HttpError(
+      409,
+      "A share link could not be created for this item. Try a more specific name.",
+      "slug_conflict",
+    );
   await audit({ actorId: session.user.id, action: "listing.created", targetType: "listing", targetId: doc.id });
   return created({ listing: listingToClient(doc, 0) });
 });

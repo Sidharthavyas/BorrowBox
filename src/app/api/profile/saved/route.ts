@@ -3,7 +3,8 @@ import type { Filter } from "mongodb";
 import { api, HttpError, ok } from "@/lib/server/http";
 import { collections } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { listingToClient, publicUserToClient } from "@/lib/server/serializers";
+import { listingToClient } from "@/lib/server/serializers";
+import { loadPublicUsers } from "@/lib/server/trust-profile";
 import { requireSession } from "@/lib/server/session";
 
 export const runtime = "nodejs";
@@ -28,19 +29,7 @@ function decodeCursor(raw: string | null): Cursor | null {
 }
 
 async function usersFor(listings: ListingDoc[]) {
-  const ids = [...new Set(listings.map((listing) => listing.ownerId))];
-  if (!ids.length) return {};
-  const [users, profiles] = await Promise.all([
-    collections.authUsers.find({ id: { $in: ids } }).toArray(),
-    collections.profiles.find({ _id: { $in: ids } }).toArray(),
-  ]);
-  const profileMap = new Map(profiles.map((profile) => [profile._id, profile]));
-  return Object.fromEntries(
-    users.flatMap((user) => {
-      const profile = profileMap.get(user.id);
-      return profile ? [[user.id, publicUserToClient(user, profile)]] : [];
-    }),
-  );
+  return loadPublicUsers([...new Set(listings.map((listing) => listing.ownerId))]);
 }
 
 export const GET = api(async (request) => {
@@ -60,10 +49,7 @@ export const GET = api(async (request) => {
   const query: Filter<FavoriteDoc> = { userId: session.user.id };
   if (cursor) {
     const cursorDate = new Date(cursor.createdAt);
-    query.$or = [
-      { createdAt: { $lt: cursorDate } },
-      { createdAt: cursorDate, listingId: { $lt: cursor.listingId } },
-    ];
+    query.$or = [{ createdAt: { $lt: cursorDate } }, { createdAt: cursorDate, listingId: { $lt: cursor.listingId } }];
   }
 
   const favorites = await collections.favorites

@@ -39,7 +39,11 @@ export async function registerAccount(input: RegisterInput): Promise<Result<Acco
     callbackURL: "/",
   });
   if (authResult.error) {
-    return fail("Could not create this account. Check your details, or log in if you already registered.", "email", authResult.error.code);
+    return fail(
+      "Could not create this account. Check your details, or log in if you already registered.",
+      "email",
+      authResult.error.code,
+    );
   }
   try {
     await apiRequest<{ account: Account }>("/api/profile", {
@@ -82,14 +86,20 @@ export async function logOut(): Promise<void> {
   await refreshServerState(true);
 }
 
-export async function updateProfile(changes: Pick<Account, "name" | "city" | "area" | "bio">): Promise<Result<Account>> {
+export async function updateProfile(
+  changes: Pick<Account, "name" | "city" | "area" | "bio">,
+): Promise<Result<Account>> {
   if (!getState().session) return fail("Log in to edit your profile.");
   try {
     const data = await apiRequest<{ account: Account }>("/api/profile", {
       method: "PATCH",
       body: JSON.stringify(changes),
     });
-    mergeState((state) => ({ ...state, accounts: { ...state.accounts, [data.account.id]: data.account }, location: data.account.area || state.location }));
+    mergeState((state) => ({
+      ...state,
+      accounts: { ...state.accounts, [data.account.id]: data.account },
+      location: data.account.area || state.location,
+    }));
     return ok(data.account);
   } catch (error) {
     return fromError(error);
@@ -179,7 +189,8 @@ export async function publishListing(input: PublishInput): Promise<Result<Listin
         ...input,
         name: input.name.trim(),
         description: input.description.trim() || "No description added yet.",
-        availabilityLabel: AVAILABILITY_OPTIONS.find((option) => option.key === input.availability)?.label ?? "Available",
+        availabilityLabel:
+          AVAILABILITY_OPTIONS.find((option) => option.key === input.availability)?.label ?? "Available",
         tags: [categoryLabel(input.category)],
         images: input.images.map((image) => ({
           publicId: image.publicId,
@@ -191,7 +202,11 @@ export async function publishListing(input: PublishInput): Promise<Result<Listin
     mergeState((state) => {
       const drafts = { ...state.drafts };
       delete drafts[ownerId];
-      return { ...state, listings: [data.listing, ...state.listings.filter((listing) => listing.id !== data.listing.id)], drafts };
+      return {
+        ...state,
+        listings: [data.listing, ...state.listings.filter((listing) => listing.id !== data.listing.id)],
+        drafts,
+      };
     });
     return ok(data.listing);
   } catch (error) {
@@ -209,7 +224,8 @@ export async function updateListing(listingId: string, input: PublishInput): Pro
         ...input,
         name: input.name.trim(),
         description: input.description.trim() || "No description added yet.",
-        availabilityLabel: AVAILABILITY_OPTIONS.find((option) => option.key === input.availability)?.label ?? "Available",
+        availabilityLabel:
+          AVAILABILITY_OPTIONS.find((option) => option.key === input.availability)?.label ?? "Available",
         tags: [categoryLabel(input.category)],
         images: input.images.map((image) => ({
           publicId: image.publicId,
@@ -255,20 +271,23 @@ export async function createRequest(input: RequestInput): Promise<Result<BorrowR
       method: "POST",
       body: JSON.stringify(input),
     });
-    mergeState((state) => ({ ...state, requests: [data.request, ...state.requests.filter((request) => request.id !== data.request.id)] }));
+    mergeState((state) => ({
+      ...state,
+      requests: [data.request, ...state.requests.filter((request) => request.id !== data.request.id)],
+    }));
     return ok(data.request);
   } catch (error) {
     return fromError(error);
   }
 }
 
-type RequestAction = "accept" | "decline" | "cancel" | "ready" | "borrowed" | "return" | "complete";
+type RequestAction = "accept" | "decline" | "cancel" | "ready";
 
-async function transitionRequest(id: string, action: RequestAction): Promise<Result<BorrowRequest>> {
+async function transitionRequest(id: string, action: RequestAction, reason?: string): Promise<Result<BorrowRequest>> {
   try {
     const data = await apiRequest<{ request: BorrowRequest }>(`/api/requests/${id}`, {
       method: "PATCH",
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...(reason ? { reason } : {}) }),
     });
     mergeState((state) => ({
       ...state,
@@ -282,11 +301,8 @@ async function transitionRequest(id: string, action: RequestAction): Promise<Res
 
 export const acceptRequest = (id: string) => transitionRequest(id, "accept");
 export const declineRequest = (id: string) => transitionRequest(id, "decline");
-export const cancelRequest = (id: string) => transitionRequest(id, "cancel");
+export const cancelRequest = (id: string, reason?: string) => transitionRequest(id, "cancel", reason);
 export const markReadyForPickup = (id: string) => transitionRequest(id, "ready");
-export const markBorrowed = (id: string) => transitionRequest(id, "borrowed");
-export const requestReturn = (id: string) => transitionRequest(id, "return");
-export const completeReturn = (id: string) => transitionRequest(id, "complete");
 export async function sendMessage(otherId: string, text: string): Promise<Result> {
   const me = getState().session?.accountId;
   const body = text.trim();
@@ -313,7 +329,9 @@ export function markNotificationsSeen() {
   if (!me) return;
   const now = Date.now();
   mergeState((state) => ({ ...state, notificationsSeenAt: { ...state.notificationsSeenAt, [me]: now } }));
-  void apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify({ markNotificationsSeen: true }) }).catch(() => undefined);
+  void apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify({ markNotificationsSeen: true }) }).catch(
+    () => undefined,
+  );
 }
 
 export function setNotificationPref(key: keyof NotificationPrefs, value: boolean) {
@@ -321,7 +339,9 @@ export function setNotificationPref(key: keyof NotificationPrefs, value: boolean
   if (!me) return;
   const prefs = { ...(getState().notificationPrefs[me] ?? DEFAULT_NOTIFICATION_PREFS), [key]: value };
   mergeState((state) => ({ ...state, notificationPrefs: { ...state.notificationPrefs, [me]: prefs } }));
-  void apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify({ notificationPrefs: prefs }) }).catch(() => undefined);
+  void apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify({ notificationPrefs: prefs }) }).catch(
+    () => undefined,
+  );
 }
 
 export async function submitReview(requestId: string, rating: number, comment: string): Promise<Result<Review>> {

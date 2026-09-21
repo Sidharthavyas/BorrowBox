@@ -4,19 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { ListingMedia } from "@/components/listings/ListingMedia";
 import { Icon } from "@/components/ui/Icon";
-import { ConfirmSheet } from "@/components/ui/Sheet";
+import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
 import { formatShortDate } from "@/lib/dates";
 import { firstName, inr } from "@/lib/format";
 import { listingPath } from "@/lib/listing-slug";
-import {
-  acceptRequest,
-  cancelRequest,
-  completeReturn,
-  declineRequest,
-  markBorrowed,
-  markReadyForPickup,
-  requestReturn,
-} from "@/lib/store/actions";
+import { acceptRequest, cancelRequest, declineRequest, markReadyForPickup } from "@/lib/store/actions";
 import { useAppState } from "@/lib/store/store";
 import { getListing, getUser } from "@/lib/store/selectors";
 import { toast } from "@/lib/toast";
@@ -56,6 +48,7 @@ export function RequestCard({
   const otherFirst = other ? firstName(other.name) : "them";
   const listing = getListing(state, request.listingId);
   const [confirm, setConfirm] = useState<null | "decline" | "cancel">(null);
+  const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
 
   const run = async (fn: RequestAction, success: string) => {
@@ -66,6 +59,19 @@ export function RequestCard({
     toast(result.ok ? success : result.error);
   };
 
+  const doCancel = async () => {
+    const postAcceptance = ["accepted", "ready_for_pickup"].includes(request.status);
+    if (postAcceptance && reason.trim().length < 2) return toast("Add a brief cancellation reason.");
+    setPending(true);
+    const result = await cancelRequest(request.id, reason.trim() || undefined);
+    setPending(false);
+    if (result.ok) {
+      setConfirm(null);
+      setReason("");
+      toast("Request cancelled");
+    } else toast(result.error);
+  };
+
   const thumb = (
     <ListingMedia
       image={request.listingSnapshot.image}
@@ -74,6 +80,8 @@ export function RequestCard({
       sizes="62px"
     />
   );
+  const canCancel =
+    request.status === "pending" ? !incoming : ["accepted", "ready_for_pickup"].includes(request.status);
 
   return (
     <article className="panel tight">
@@ -94,16 +102,27 @@ export function RequestCard({
             {!listing ? " · Listing removed" : ""}
           </div>
           <div className="tiny" style={{ marginTop: 3 }}>
-            {formatShortDate(request.startDate)} – {formatShortDate(request.endDate)} · {inr(request.rental)} + {inr(request.deposit)} deposit
+            {formatShortDate(request.startDate)} – {formatShortDate(request.endDate)} · {inr(request.rental)} +{" "}
+            {inr(request.deposit)} deposit
           </div>
         </div>
         <StatusPill status={request.status} />
       </div>
       {showMessage && request.message ? <p className="tiny mt12 req-msg">“{request.message}”</p> : null}
+      {request.cancellationReason ? (
+        <p className="tiny mt12">
+          <b>Cancellation reason:</b> {request.cancellationReason}
+        </p>
+      ) : null}
       <div className="btn-row mt12">
         {incoming && request.status === "pending" ? (
           <>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={pending} onClick={() => setConfirm("decline")}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={pending}
+              onClick={() => setConfirm("decline")}
+            >
               Decline
             </button>
             <button
@@ -121,27 +140,22 @@ export function RequestCard({
               <Icon name="chat" size={16} /> Message
             </Link>
             {incoming && request.status === "accepted" ? (
-              <button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => void run(markReadyForPickup, "Marked ready for pickup")}>
-                Ready for pickup
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={pending}
+                onClick={() => void run(markReadyForPickup, "Handover started")}
+              >
+                Start handover
               </button>
             ) : null}
-            {!incoming && request.status === "ready_for_pickup" ? (
-              <button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => void run(markBorrowed, "Pickup confirmed")}>
-                Confirm pickup
-              </button>
-            ) : null}
-            {!incoming && request.status === "borrowed" ? (
-              <button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => void run(requestReturn, "Return marked as pending")}>
-                I&apos;ve returned it
-              </button>
-            ) : null}
-            {incoming && request.status === "return_pending" ? (
-              <button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => void run(completeReturn, "Return confirmed. Exchange completed.")}>
-                Confirm return
-              </button>
-            ) : null}
-            {!incoming && request.status === "pending" ? (
-              <button type="button" className="btn btn-ghost btn-sm" disabled={pending} onClick={() => setConfirm("cancel")}>
+            {canCancel ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={pending}
+                onClick={() => setConfirm("cancel")}
+              >
                 Cancel request
               </button>
             ) : null}
@@ -150,23 +164,40 @@ export function RequestCard({
       </div>
 
       <ConfirmSheet
-        open={confirm !== null}
-        title={confirm === "decline" ? `Decline ${otherFirst}'s request?` : "Cancel this request?"}
-        body={
-          confirm === "decline"
-            ? `${otherFirst} will see that you can't lend it this time.`
-            : `${otherFirst} won't be able to accept it after you cancel.`
-        }
-        confirmLabel={confirm === "decline" ? "Decline" : "Cancel request"}
+        open={confirm === "decline"}
+        title={`Decline ${otherFirst}'s request?`}
+        body={`${otherFirst} will see that you can't lend it this time.`}
+        confirmLabel="Decline"
         danger
         onClose={() => setConfirm(null)}
         onConfirm={() => {
-          const action = confirm === "decline" ? declineRequest : cancelRequest;
-          const message = confirm === "decline" ? "Request declined" : "Request cancelled";
           setConfirm(null);
-          void run(action, message);
+          void run(declineRequest, "Request declined");
         }}
       />
+      <Sheet open={confirm === "cancel"} title="Cancel this request?" onClose={() => setConfirm(null)}>
+        <p className="sub">
+          Accepted plans can change. The reason is stored with the transaction but is not published on either Trust
+          Profile.
+        </p>
+        {["accepted", "ready_for_pickup"].includes(request.status) ? (
+          <>
+            <label className="small-label mt16" htmlFor={`cancel-reason-${request.id}`}>
+              Reason
+            </label>
+            <textarea
+              id={`cancel-reason-${request.id}`}
+              className="input mt8"
+              maxLength={300}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </>
+        ) : null}
+        <button type="button" className="btn btn-solid-danger mt16" disabled={pending} onClick={() => void doCancel()}>
+          {pending ? "Cancelling…" : "Cancel request"}
+        </button>
+      </Sheet>
     </article>
   );
 }

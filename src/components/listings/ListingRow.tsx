@@ -26,7 +26,7 @@ export function ListingRow({ listing }: { listing: Listing }) {
         </div>
         <div className="tiny mt8">
           {owner?.name ?? "Member"}
-          {owner?.rating != null ? ` · ★ ${owner.rating}` : ""} · {mine ? "Your item" : listing.area}
+          {owner?.ratingAsLender != null ? ` · ★ ${owner.ratingAsLender}` : ""} · {mine ? "Your item" : listing.area}
         </div>
       </div>
       <Icon name="chev" size={16} color="var(--olive)" />

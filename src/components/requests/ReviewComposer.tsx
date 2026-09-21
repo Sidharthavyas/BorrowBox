@@ -35,7 +35,10 @@ export function ReviewComposer({ requestId, otherName }: { requestId: string; ot
     return (
       <div className="panel">
         <h2 style={{ fontSize: 15 }}>Review submitted</h2>
-        <p className="tiny mt8">Thanks for sharing feedback about your exchange with {otherName}.</p>
+        <p className="tiny mt8">
+          Your review of {otherName} is saved privately. It will publish when they review you, or automatically after
+          seven days.
+        </p>
       </div>
     );
   }
@@ -51,13 +54,16 @@ export function ReviewComposer({ requestId, otherName }: { requestId: string; ot
     if (!result.ok) return toast(result.error);
     setSubmitted(true);
     setEligible(false);
-    toast("Review submitted");
+    toast("Review saved privately");
   };
 
   return (
     <form className="panel" onSubmit={(event) => void onSubmit(event)}>
       <h2 style={{ fontSize: 15 }}>Review {otherName}</h2>
-      <p className="tiny mt8">Reviews are available only after a completed BorrowBox exchange.</p>
+      <p className="tiny mt8">
+        Only completed exchanges can be reviewed. Your review stays private until the other person reviews, or for up to
+        seven days.
+      </p>
       <div className="btn-row mt12" role="radiogroup" aria-label="Rating out of 5">
         {[1, 2, 3, 4, 5].map((value) => (
           <button
@@ -72,7 +78,9 @@ export function ReviewComposer({ requestId, otherName }: { requestId: string; ot
           </button>
         ))}
       </div>
-      <label className="small-label mt16" htmlFor={`review-${requestId}`}>Comment</label>
+      <label className="small-label mt16" htmlFor={`review-${requestId}`}>
+        Comment
+      </label>
       <textarea
         id={`review-${requestId}`}
         className="input mt8"

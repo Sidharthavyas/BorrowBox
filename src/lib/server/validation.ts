@@ -33,25 +33,29 @@ const art = z.enum([
 ]);
 
 export const publicIdSchema = z.string().uuid();
-export const listingRouteKeySchema = z.string().trim().min(2).max(120).regex(/^[a-zA-Z0-9-]+$/);
+export const listingRouteKeySchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .regex(/^[a-zA-Z0-9-]+$/);
 export const authUserIdSchema = z.string().min(8).max(128);
 
 export const profilePatchSchema = z.object({
   name: z.string().trim().min(2).max(40).optional(),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Use a valid 10-digit Indian mobile number.").optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Use a valid 10-digit Indian mobile number.")
+    .optional(),
   city: placePart.optional(),
   area: placePart.optional(),
   bio: z.string().trim().max(160).optional(),
-  notificationPrefs: z
-    .object({
-      requests: z.boolean(),
-      messages: z.boolean(),
-    })
-    .optional(),
+  notificationPrefs: z.object({ requests: z.boolean(), messages: z.boolean() }).optional(),
   markNotificationsSeen: z.boolean().optional(),
 });
 
-const imageRefSchema = z.object({
+export const imageRefSchema = z.object({
   publicId: z.string().trim().min(8).max(220),
   width: z.number().int().positive().max(10_000),
   height: z.number().int().positive().max(10_000),
@@ -101,17 +105,99 @@ export const requestCreateSchema = z.object({
 });
 
 export const requestTransitionSchema = z.object({
-  action: z.enum(["accept", "decline", "cancel", "ready", "borrowed", "return", "complete"]),
+  action: z.enum(["accept", "decline", "cancel", "ready"]),
+  reason: z.string().trim().min(2).max(300).optional(),
 });
 
-export const messageCreateSchema = z.object({
-  text: z.string().trim().min(1).max(1000),
+const conditionEvidenceSchema = z.object({
+  acknowledged: z.literal(true),
+  notes: z.string().trim().max(500).default(""),
+  accessories: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+  serialNumber: z.string().trim().max(120).default(""),
+  existingDamage: z.string().trim().max(500).default(""),
 });
 
+export const exchangeActionSchema = z.object({
+  action: z.enum([
+    "confirm_pickup_condition",
+    "verify_handover_pin",
+    "start_return",
+    "verify_return_pin",
+    "confirm_deposit_given",
+    "confirm_deposit_received",
+    "confirm_deposit_returned",
+    "confirm_deposit_received_back",
+  ]),
+  pin: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
+  condition: conditionEvidenceSchema.optional(),
+  evidence: z.array(imageRefSchema).max(8).optional(),
+});
+
+export const messageCreateSchema = z.object({ text: z.string().trim().min(1).max(1000) });
 export const reviewCreateSchema = z.object({
   requestId: publicIdSchema,
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().min(2).max(1000),
+});
+
+export const reportCreateSchema = z.object({
+  kind: z.enum(["user", "listing", "transaction", "no_show"]),
+  userId: authUserIdSchema.optional(),
+  listingId: publicIdSchema.optional(),
+  requestId: publicIdSchema.optional(),
+  category: z.enum([
+    "suspicious_behaviour",
+    "abusive_behaviour",
+    "scam_fraud",
+    "inappropriate_communication",
+    "unsafe_behaviour",
+    "fake_listing",
+    "prohibited_item",
+    "misleading_information",
+    "suspicious_listing",
+    "duplicate_spam",
+    "item_not_received",
+    "item_not_returned",
+    "deposit_issue",
+    "damage_disagreement",
+    "missing_accessory",
+    "no_show",
+    "other",
+  ]),
+  description: z.string().trim().min(5).max(2000),
+  evidence: z.array(imageRefSchema).max(8).default([]),
+});
+
+export const reportPatchSchema = z.object({
+  status: z.enum(["open", "reviewing", "resolved", "dismissed"]),
+});
+
+export const disputeCreateSchema = z.object({
+  requestId: publicIdSchema,
+  type: z.enum([
+    "damaged_item",
+    "item_not_returned",
+    "missing_accessory",
+    "deposit_not_returned",
+    "different_from_listing",
+    "no_show",
+    "other",
+  ]),
+  description: z.string().trim().min(10).max(3000),
+  requestedAmount: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  evidence: z.array(imageRefSchema).max(10).default([]),
+});
+
+export const disputeActionSchema = z.object({
+  action: z.enum(["respond", "withdraw", "set_status", "resolve"]),
+  response: z.string().trim().min(2).max(3000).optional(),
+  evidence: z.array(imageRefSchema).max(10).default([]),
+  status: z.enum(["open", "awaiting_response", "under_review", "resolved", "rejected", "withdrawn"]).optional(),
+  resolution: z.string().trim().min(2).max(2000).optional(),
+  resolutionReason: z.string().trim().min(2).max(3000).optional(),
 });
 
 export function parseJson<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {

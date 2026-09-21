@@ -4,7 +4,7 @@ export function StarLine({ rating, count, size = 13 }: { rating: number | null; 
   if (rating == null) {
     return (
       <span className="badge-new" style={{ fontSize: size }}>
-        New member
+        New to BorrowBox
       </span>
     );
   }
@@ -35,10 +35,10 @@ export function StarRow({ rating, size = 15 }: { rating: number; size?: number }
 }
 
 export function VerifiedBadge({ verified, size = 12 }: { verified: boolean; size?: number }) {
-  if (!verified) return <span className="badge-new">Not verified yet</span>;
+  if (!verified) return null;
   return (
     <span className="badge-verif">
-      <Icon name="check" size={size} color="var(--success)" /> Verified
+      <Icon name="check" size={size} color="var(--success)" /> Email verified
     </span>
   );
 }

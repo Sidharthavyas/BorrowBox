@@ -8,9 +8,12 @@ import { persistMessage } from "@/lib/server/messaging";
 import { logger } from "@/lib/server/logger";
 import { collections, type BorrowRequestDoc } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { publicUserToClient, requestToClient } from "@/lib/server/serializers";
+import { requestToClient } from "@/lib/server/serializers";
 import { requireVerifiedSession } from "@/lib/server/session";
 import { requestCreateSchema } from "@/lib/server/validation";
+import { loadPublicUsers } from "@/lib/server/trust-profile";
+import { ACTIVE_DISPUTE_STATUSES } from "@/lib/trust-config";
+import { autoCompleteDueReturns, markOverdueExchanges } from "@/lib/server/exchange-maintenance";
 
 export const runtime = "nodejs";
 type RequestCursor = { createdAt: string; id: string };
@@ -44,21 +47,10 @@ function validateDates(startDate: string, endDate: string) {
   return days;
 }
 
-async function userMap(ids: string[]) {
-  const [users, profiles] = await Promise.all([
-    collections.authUsers.find({ id: { $in: ids } }).toArray(),
-    collections.profiles.find({ _id: { $in: ids } }).toArray(),
-  ]);
-  const byProfile = new Map(profiles.map((profile) => [profile._id, profile]));
-  return Object.fromEntries(users.flatMap((user) => {
-    const profile = byProfile.get(user.id);
-    return profile ? [[user.id, publicUserToClient(user, profile)]] : [];
-  }));
-}
-
 export const GET = api(async (request) => {
   const session = await requireVerifiedSession(request);
   await enforceRateLimit(request, "request-list", { windowMs: 60_000, max: 60, userId: session.user.id });
+  await Promise.all([markOverdueExchanges(), autoCompleteDueReturns()]);
 
   await collections.requests.updateMany(
     {
@@ -103,9 +95,26 @@ export const GET = api(async (request) => {
     .toArray();
   const hasMore = docs.length > limit;
   const page = hasMore ? docs.slice(0, limit) : docs;
-  const users = await userMap([...new Set(page.flatMap((doc) => [doc.ownerId, doc.borrowerId]))]);
+  const exchanges = page.length
+    ? await collections.exchanges.find({ requestId: { $in: page.map((doc) => doc.id) } }).toArray()
+    : [];
+  const exchangeByRequest = new Map(exchanges.map((exchange) => [exchange.requestId, exchange]));
+  const disputes = exchanges.length
+    ? await collections.disputes
+        .find({ exchangeId: { $in: exchanges.map((item) => item.id) }, status: { $in: [...ACTIVE_DISPUTE_STATUSES] } })
+        .toArray()
+    : [];
+  const disputedExchangeIds = new Set(disputes.map((item) => item.exchangeId));
+  const users = await loadPublicUsers(
+    [...new Set(page.flatMap((doc) => [doc.ownerId, doc.borrowerId]))],
+    new Set([session.user.id]),
+  );
+
   return ok({
-    items: page.map(requestToClient),
+    items: page.map((doc) => {
+      const exchange = exchangeByRequest.get(doc.id);
+      return requestToClient(doc, exchange, exchange ? disputedExchangeIds.has(exchange.id) : false);
+    }),
     users,
     nextCursor: hasMore && page.length ? encodeRequestCursor(page[page.length - 1]) : null,
   });
@@ -126,20 +135,27 @@ export const POST = api(async (request) => {
         { session: dbSession },
       );
       if (!listing) throw new HttpError(404, "This listing is no longer available.", "not_found");
-      if (listing.ownerId === session.user.id) {
+      if (listing.ownerId === session.user.id)
         throw new HttpError(400, "You cannot borrow your own listing.", "own_listing");
-      }
 
-      // Serialize request creation with acceptance for this listing. This prevents a
-      // request from being inserted against dates that are being committed at the same time.
+      const blocked = await collections.blocks.findOne(
+        {
+          $or: [
+            { blockerId: session.user.id, blockedId: listing.ownerId },
+            { blockerId: listing.ownerId, blockedId: session.user.id },
+          ],
+        },
+        { session: dbSession, projection: { id: 1 } },
+      );
+      if (blocked) throw new HttpError(403, "This interaction is unavailable.", "interaction_blocked");
+
       const touched = await collections.listings.updateOne(
         { id: listing.id, status: "active" },
         { $inc: { bookingVersion: 1 } },
         { session: dbSession },
       );
-      if (touched.modifiedCount !== 1) {
+      if (touched.modifiedCount !== 1)
         throw new HttpError(409, "This listing changed while your request was being created.", "listing_changed");
-      }
 
       const committed = await collections.requests.findOne(
         {
@@ -150,9 +166,8 @@ export const POST = api(async (request) => {
         },
         { session: dbSession },
       );
-      if (committed) {
+      if (committed)
         throw new HttpError(409, "This item is already committed for part of those dates.", "dates_unavailable");
-      }
 
       const existing = await collections.requests.findOne(
         {
@@ -164,9 +179,8 @@ export const POST = api(async (request) => {
         },
         { session: dbSession },
       );
-      if (existing) {
+      if (existing)
         throw new HttpError(409, "You already have an overlapping request for this item.", "duplicate_request");
-      }
 
       const cost = calculateBorrowCost(listing.pricePerDay, listing.deposit, days);
       const now = new Date();
@@ -189,6 +203,9 @@ export const POST = api(async (request) => {
         deposit: cost.deposit,
         status: "pending",
         message: input.message,
+        cancellationReason: null,
+        cancelledAt: null,
+        cancelledBy: null,
         createdAt: now,
         updatedAt: now,
       };

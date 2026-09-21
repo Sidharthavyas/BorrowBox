@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OwnerScreen } from "@/features/people/OwnerScreen";
-import { collections } from "@/lib/server/models";
+import { loadPublicUser } from "@/lib/server/trust-profile";
 import { authUserIdSchema } from "@/lib/server/validation";
 
 export async function generateMetadata(props: PageProps<"/people/[id]">): Promise<Metadata> {
@@ -8,15 +8,12 @@ export async function generateMetadata(props: PageProps<"/people/[id]">): Promis
   const parsed = authUserIdSchema.safeParse(rawId);
   if (!parsed.success) return { title: "Member", robots: { index: false } };
   try {
-    const [user, profile] = await Promise.all([
-      collections.authUsers.findOne({ id: parsed.data }, { projection: { name: 1 } }),
-      collections.profiles.findOne({ _id: parsed.data }, { projection: { area: 1, rating: 1, exchanges: 1 } }),
-    ]);
-    if (!user || !profile) return { title: "Member", robots: { index: false } };
-    const rating = profile.rating == null ? "New member" : `${profile.rating}★`;
+    const user = await loadPublicUser(parsed.data);
+    if (!user) return { title: "Member", robots: { index: false } };
+    const reputation = user.newToBorrowBox ? "New to BorrowBox" : `${user.completedExchanges} completed exchanges`;
     return {
-      title: `${user.name} in ${profile.area || "Mumbai"}`,
-      description: `${user.name} · ${rating} · ${profile.exchanges} completed exchanges on BorrowBox. See what they share nearby.`,
+      title: `${user.name} in ${user.area || user.city || "Mumbai"}`,
+      description: `${user.name} · ${reputation}. See what they share nearby on BorrowBox.`,
     };
   } catch {
     return { title: "Member" };

@@ -1,12 +1,15 @@
 import { ObjectId } from "mongodb";
 import { todayInTimeZone } from "@/lib/dates";
+import { riskTierFor } from "@/lib/risk-tier";
 import { api, HttpError, ok, readJson } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
 import { mongoClient } from "@/lib/server/db";
-import { collections, type BorrowRequestDoc } from "@/lib/server/models";
+import { hasActiveDispute } from "@/lib/server/exchange-lifecycle";
+import { collections, type BorrowRequestDoc, type ExchangeVerificationDoc } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { publicUserToClient, requestToClient } from "@/lib/server/serializers";
+import { requestToClient } from "@/lib/server/serializers";
 import { requireVerifiedSession } from "@/lib/server/session";
+import { loadPublicUsers } from "@/lib/server/trust-profile";
 import { publicIdSchema, requestTransitionSchema } from "@/lib/server/validation";
 import { getRequestTransition, isAllowedRequestActor } from "@/lib/request-state";
 
@@ -17,17 +20,26 @@ async function idFrom(context: unknown) {
   return publicIdSchema.parse(params.id);
 }
 
-async function counterpartUsers(doc: BorrowRequestDoc) {
-  const ids = [doc.ownerId, doc.borrowerId];
-  const [users, profiles] = await Promise.all([
-    collections.authUsers.find({ id: { $in: ids } }).toArray(),
-    collections.profiles.find({ _id: { $in: ids } }).toArray(),
-  ]);
-  const byProfile = new Map(profiles.map((profile) => [profile._id, profile]));
-  return Object.fromEntries(users.flatMap((user) => {
-    const profile = byProfile.get(user.id);
-    return profile ? [[user.id, publicUserToClient(user, profile)]] : [];
-  }));
+async function counterpartUsers(doc: BorrowRequestDoc, viewerId: string) {
+  return loadPublicUsers([doc.ownerId, doc.borrowerId], new Set([viewerId]));
+}
+
+function emptyVerification(): ExchangeVerificationDoc {
+  return {
+    startedAt: null,
+    startedBy: null,
+    conditionConfirmedAt: null,
+    challenge: null,
+    verifiedAt: null,
+    verifiedBy: null,
+    method: null,
+  };
+}
+
+async function responseFor(doc: BorrowRequestDoc, viewerId: string) {
+  const exchange = await collections.exchanges.findOne({ requestId: doc.id });
+  const open = exchange ? await hasActiveDispute(exchange.id) : false;
+  return { request: requestToClient(doc, exchange, open), users: await counterpartUsers(doc, viewerId) };
 }
 
 export const GET = api(async (request, context) => {
@@ -47,7 +59,7 @@ export const GET = api(async (request, context) => {
     );
     doc = { ...doc, status: "expired", updatedAt: now };
   }
-  return ok({ request: requestToClient(doc), users: await counterpartUsers(doc) });
+  return ok(await responseFor(doc, session.user.id));
 });
 
 function assertActor(doc: BorrowRequestDoc, userId: string, actor: "owner" | "borrower") {
@@ -60,7 +72,8 @@ export const PATCH = api(async (request, context) => {
   const session = await requireVerifiedSession(request);
   await enforceRateLimit(request, "request-transition", { windowMs: 60_000, max: 60, userId: session.user.id });
   const id = await idFrom(context);
-  const { action } = requestTransitionSchema.parse(await readJson(request));
+  const input = requestTransitionSchema.parse(await readJson(request));
+  const { action } = input;
   const rule = getRequestTransition(action);
   const current = await collections.requests.findOne({ id });
   if (!current) throw new HttpError(404, "Request not found.", "not_found");
@@ -74,20 +87,45 @@ export const PATCH = api(async (request, context) => {
     );
     throw new HttpError(409, "This request expired because its pick-up date has passed.", "request_expired");
   }
-  assertActor(current, session.user.id, rule.actor);
-  if (current.status !== rule.from) {
-    throw new HttpError(409, `This request cannot move from ${current.status} to ${rule.to}.`, "invalid_transition");
-  }
 
-  if (action === "accept") {
+  if (action === "cancel" && ["accepted", "ready_for_pickup"].includes(current.status)) {
+    const reason = input.reason?.trim();
+    if (!reason) throw new HttpError(400, "Add a brief cancellation reason.", "cancellation_reason_required");
+    const now = new Date();
+    const updated = await collections.requests.updateOne(
+      { id, status: current.status },
+      {
+        $set: {
+          status: "cancelled",
+          cancellationReason: reason,
+          cancelledAt: now,
+          cancelledBy: session.user.id,
+          updatedAt: now,
+        },
+      },
+    );
+    if (updated.modifiedCount !== 1) throw new HttpError(409, "This request has already changed.", "stale_request");
+    await audit({
+      actorId: session.user.id,
+      action: "request.cancelled_after_acceptance",
+      targetType: "borrowRequest",
+      targetId: id,
+      metadata: { previousStatus: current.status },
+    });
+  } else if (action === "accept") {
+    assertActor(current, session.user.id, rule.actor);
+    if (current.status !== rule.from)
+      throw new HttpError(409, `This request cannot move from ${current.status} to ${rule.to}.`, "invalid_transition");
     const dbSession = mongoClient.startSession();
     try {
       await dbSession.withTransaction(async () => {
         const fresh = await collections.requests.findOne({ id, status: "pending" }, { session: dbSession });
         if (!fresh) throw new HttpError(409, "This request has already changed.", "stale_request");
-        const listing = await collections.listings.findOne({ id: fresh.listingId, ownerId: session.user.id, status: "active" }, { session: dbSession });
+        const listing = await collections.listings.findOne(
+          { id: fresh.listingId, ownerId: session.user.id, status: "active" },
+          { session: dbSession },
+        );
         if (!listing) throw new HttpError(409, "The listing is not available for acceptance.", "listing_unavailable");
-        // Touch the listing inside the transaction so concurrent accepts for the same item serialize.
         await collections.listings.updateOne(
           { id: fresh.listingId, ownerId: session.user.id, status: "active" },
           { $inc: { bookingVersion: 1 } },
@@ -103,7 +141,8 @@ export const PATCH = api(async (request, context) => {
           },
           { session: dbSession },
         );
-        if (overlap) throw new HttpError(409, "Those dates were already accepted for another borrower.", "double_booking");
+        if (overlap)
+          throw new HttpError(409, "Those dates were already accepted for another borrower.", "double_booking");
         const now = new Date();
         const updated = await collections.requests.updateOne(
           { id: fresh.id, status: "pending" },
@@ -130,98 +169,100 @@ export const PATCH = api(async (request, context) => {
             listingId: fresh.listingId,
             borrowerId: fresh.borrowerId,
             ownerId: fresh.ownerId,
+            riskTier: riskTierFor(fresh.listingSnapshot.pricePerDay, fresh.deposit),
             pickupAt: null,
             returnedAt: null,
             pickupEvidence: [],
             returnEvidence: [],
+            pickupCondition: null,
+            returnCondition: null,
+            handover: emptyVerification(),
+            returnVerification: emptyVerification(),
+            returnStartedAt: null,
+            returnConfirmBy: null,
+            overdueAt: null,
+            completionMethod: null,
+            depositRecord: {
+              agreedAmount: fresh.deposit,
+              borrowerGivenAt: null,
+              lenderReceivedAt: null,
+              lenderReturnedAt: null,
+              borrowerReceivedAt: null,
+            },
             completedAt: null,
             createdAt: now,
             updatedAt: now,
           },
           { session: dbSession },
         );
+        await audit(
+          { actorId: session.user.id, action: "request.accept", targetType: "borrowRequest", targetId: id },
+          { session: dbSession, strict: true },
+        );
       });
     } finally {
       await dbSession.endSession();
     }
-  } else if (action === "borrowed") {
+  } else if (action === "ready") {
+    assertActor(current, session.user.id, rule.actor);
+    if (current.status !== rule.from)
+      throw new HttpError(409, `This request cannot move from ${current.status} to ${rule.to}.`, "invalid_transition");
     const dbSession = mongoClient.startSession();
     try {
       await dbSession.withTransaction(async () => {
         const now = new Date();
         const updated = await collections.requests.updateOne(
-          { id, status: "ready_for_pickup", borrowerId: session.user.id },
-          { $set: { status: "borrowed", updatedAt: now } },
+          { id, status: "accepted", ownerId: session.user.id },
+          { $set: { status: "ready_for_pickup", updatedAt: now } },
           { session: dbSession },
         );
         if (updated.modifiedCount !== 1) throw new HttpError(409, "This request has already changed.", "stale_request");
         const exchange = await collections.exchanges.updateOne(
           { requestId: id, pickupAt: null },
-          { $set: { pickupAt: now, updatedAt: now } },
+          { $set: { "handover.startedAt": now, "handover.startedBy": session.user.id, updatedAt: now } },
           { session: dbSession },
         );
-        if (exchange.modifiedCount !== 1) throw new HttpError(409, "The exchange could not be started safely.", "exchange_conflict");
-      });
-    } finally {
-      await dbSession.endSession();
-    }
-  } else if (action === "complete") {
-    const dbSession = mongoClient.startSession();
-    try {
-      await dbSession.withTransaction(async () => {
-        const now = new Date();
-        const fresh = await collections.requests.findOne(
-          { id, status: "return_pending", ownerId: session.user.id },
-          { session: dbSession },
+        if (exchange.modifiedCount !== 1)
+          throw new HttpError(409, "The handover could not start safely.", "exchange_conflict");
+        const exchangeDoc = await collections.exchanges.findOne(
+          { requestId: id },
+          { session: dbSession, projection: { id: 1 } },
         );
-        if (!fresh) throw new HttpError(409, "This request has already changed.", "stale_request");
-
-        const exchange = await collections.exchanges.updateOne(
-          { requestId: id, completedAt: null },
-          { $set: { returnedAt: now, completedAt: now, updatedAt: now } },
-          { session: dbSession },
+        await audit(
+          {
+            actorId: session.user.id,
+            action: "handover.started",
+            targetType: "exchange",
+            targetId: exchangeDoc?.id,
+            metadata: { requestId: id },
+          },
+          { session: dbSession, strict: true },
         );
-        if (exchange.modifiedCount !== 1) throw new HttpError(409, "The exchange was already completed.", "exchange_conflict");
-
-        const updated = await collections.requests.updateOne(
-          { id, status: "return_pending" },
-          { $set: { status: "completed", updatedAt: now } },
-          { session: dbSession },
-        );
-        if (updated.modifiedCount !== 1) throw new HttpError(409, "This request has already changed.", "stale_request");
-
-        await Promise.all([
-          collections.profiles.updateOne(
-            { _id: fresh.ownerId },
-            { $inc: { exchanges: 1, lent: 1 }, $set: { updatedAt: now } },
-            { session: dbSession },
-          ),
-          collections.profiles.updateOne(
-            { _id: fresh.borrowerId },
-            { $inc: { exchanges: 1, borrowed: 1 }, $set: { updatedAt: now } },
-            { session: dbSession },
-          ),
-        ]);
       });
     } finally {
       await dbSession.endSession();
     }
   } else {
+    assertActor(current, session.user.id, rule.actor);
+    if (current.status !== rule.from)
+      throw new HttpError(409, `This request cannot move from ${current.status} to ${rule.to}.`, "invalid_transition");
     const now = new Date();
-    const updated = await collections.requests.updateOne(
-      { id, status: rule.from },
-      { $set: { status: rule.to, updatedAt: now } },
-    );
+    const update =
+      action === "cancel"
+        ? {
+            status: rule.to,
+            cancelledAt: now,
+            cancelledBy: session.user.id,
+            cancellationReason: input.reason?.trim() || null,
+            updatedAt: now,
+          }
+        : { status: rule.to, updatedAt: now };
+    const updated = await collections.requests.updateOne({ id, status: rule.from }, { $set: update });
     if (updated.modifiedCount !== 1) throw new HttpError(409, "This request has already changed.", "stale_request");
+    await audit({ actorId: session.user.id, action: `request.${action}`, targetType: "borrowRequest", targetId: id });
   }
 
   const doc = await collections.requests.findOne({ id });
   if (!doc) throw new Error("Request disappeared after transition.");
-  await audit({
-    actorId: session.user.id,
-    action: `request.${action}`,
-    targetType: "borrowRequest",
-    targetId: id,
-  });
-  return ok({ request: requestToClient(doc) });
+  return ok(await responseFor(doc, session.user.id));
 });

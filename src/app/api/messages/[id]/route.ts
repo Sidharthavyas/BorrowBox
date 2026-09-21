@@ -1,10 +1,12 @@
 import type { Filter } from "mongodb";
 import { api, created, HttpError, ok, readJson } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
-import { ensureConversation, persistMessage } from "@/lib/server/messaging";
+import { assertInteractionAllowed } from "@/lib/server/blocks";
+import { ensureConversation, participantsKey, persistMessage } from "@/lib/server/messaging";
 import { collections, type MessageDoc } from "@/lib/server/models";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { messageToClient, publicUserToClient } from "@/lib/server/serializers";
+import { messageToClient } from "@/lib/server/serializers";
+import { loadPublicUser } from "@/lib/server/trust-profile";
 import { requireVerifiedSession } from "@/lib/server/session";
 import { authUserIdSchema, messageCreateSchema } from "@/lib/server/validation";
 
@@ -20,13 +22,15 @@ export const GET = api(async (request, context) => {
   await enforceRateLimit(request, "message-read", { windowMs: 60_000, max: 120, userId: session.user.id });
   const other = await otherId(context);
   if (other === session.user.id) throw new HttpError(400, "Choose another member.", "invalid_recipient");
-  const [user, profile] = await Promise.all([
-    collections.authUsers.findOne({ id: other }),
-    collections.profiles.findOne({ _id: other }),
-  ]);
-  if (!user || !profile) throw new HttpError(404, "Member not found.", "not_found");
+  const user = await loadPublicUser(other);
+  if (!user) throw new HttpError(404, "Member not found.", "not_found");
 
-  const conversation = await ensureConversation(session.user.id, other);
+  const key = participantsKey(session.user.id, other);
+  let conversation = await collections.conversations.findOne({ participantsKey: key });
+  if (!conversation) {
+    await assertInteractionAllowed(session.user.id, other);
+    conversation = await ensureConversation(session.user.id, other);
+  }
   const url = new URL(request.url);
   const before = url.searchParams.get("before");
   const query: Filter<MessageDoc> = { conversationId: conversation.id };
@@ -44,7 +48,7 @@ export const GET = api(async (request, context) => {
   );
   return ok({
     messages: page.map(messageToClient),
-    other: publicUserToClient(user, profile),
+    other: user,
     nextBefore: hasMore && page.length ? page[0].createdAt.toISOString() : null,
   });
 });

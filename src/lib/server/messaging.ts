@@ -1,5 +1,6 @@
 import "server-only";
 import { ObjectId } from "mongodb";
+import { assertInteractionAllowed } from "./blocks";
 import { collections } from "./models";
 
 export function participantsKey(a: string, b: string): string {
@@ -30,6 +31,7 @@ export async function ensureConversation(a: string, b: string) {
 }
 
 export async function persistMessage(senderId: string, receiverId: string, text: string) {
+  await assertInteractionAllowed(senderId, receiverId);
   const conversation = await ensureConversation(senderId, receiverId);
   const now = new Date();
   const message = {
@@ -43,9 +45,6 @@ export async function persistMessage(senderId: string, receiverId: string, text:
     createdAt: now,
   };
   await collections.messages.insertOne(message);
-  await collections.conversations.updateOne(
-    { id: conversation.id },
-    { $set: { lastMessageAt: now, updatedAt: now } },
-  );
+  await collections.conversations.updateOne({ id: conversation.id }, { $set: { lastMessageAt: now, updatedAt: now } });
   return message;
 }

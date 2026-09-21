@@ -38,11 +38,11 @@ export function ListingCard({ listing, priority }: { listing: Listing; priority?
             {inr(listing.pricePerDay)} <small>/ day</small>
           </div>
           <div className="owner">
-            <Avatar id={listing.ownerId} name={owner?.name ?? "Member"} size="s" />
+            <Avatar id={listing.ownerId} name={owner?.name ?? "Member"} image={owner?.image} size="s" />
             <div className="meta">
               <div className="nm">{owner?.name ?? "BorrowBox member"}</div>
               <div className="rt">
-                {owner?.rating != null ? `★ ${owner.rating} · ` : "New · "}
+                {owner?.ratingAsLender != null ? `★ ${owner.ratingAsLender} · ` : "New · "}
                 {where}
               </div>
             </div>

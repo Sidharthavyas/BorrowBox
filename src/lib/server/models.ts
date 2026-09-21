@@ -1,4 +1,3 @@
-
 import { ObjectId, UUID, type Filter, type FindOptions } from "mongodb";
 import type {
   AvailabilityKey,
@@ -7,6 +6,7 @@ import type {
   ListingImage,
   NotificationPrefs,
   RequestStatus,
+  RiskTier,
 } from "@/lib/types";
 import { db } from "./db";
 
@@ -76,14 +76,10 @@ function mapAuthUserOptions(options?: FindOptions<AuthUserDoc>): FindOptions<Raw
 
 function toAuthUser(doc: RawAuthUserDoc): AuthUserDoc {
   const { _id, ...rest } = doc;
-  return {
-    ...rest,
-    id: typeof _id === "string" ? _id : _id.toString(),
-  };
+  return { ...rest, id: typeof _id === "string" ? _id : _id.toString() };
 }
 
 const rawAuthUsers = db.collection<RawAuthUserDoc>("user");
-
 const authUsers = {
   async findOne(filter: Filter<AuthUserDoc>, options?: FindOptions<AuthUserDoc>): Promise<AuthUserDoc | null> {
     const doc = await rawAuthUsers.findOne(mapAuthUserFilter(filter), mapAuthUserOptions(options));
@@ -100,6 +96,7 @@ export interface ProfileDoc {
   area: string;
   city: string;
   bio: string;
+  /** Legacy derived aggregate retained for compatibility/search; not exposed as Trust Profile reputation. */
   rating: number | null;
   ratingCount: number;
   exchanges: number;
@@ -114,7 +111,6 @@ export interface ProfileDoc {
 }
 
 export type ListingStatus = "active" | "paused" | "deleted";
-
 export interface ListingDoc {
   _id: ObjectId;
   id: string;
@@ -139,7 +135,6 @@ export interface ListingDoc {
   createdAt: Date;
   updatedAt: Date;
 }
-
 
 export interface RecentViewDoc {
   _id: ObjectId;
@@ -174,8 +169,49 @@ export interface BorrowRequestDoc {
   deposit: number;
   status: RequestStatus;
   message: string;
+  cancellationReason?: string | null;
+  cancelledAt?: Date | null;
+  cancelledBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ConditionEvidenceDoc {
+  acknowledged: boolean;
+  notes: string;
+  accessories: string[];
+  serialNumber: string;
+  existingDamage: string;
+  confirmedBy: string;
+  confirmedAt: Date;
+}
+
+export interface PinChallengeDoc {
+  hash: string;
+  salt: string;
+  expiresAt: Date;
+  attempts: number;
+  maxAttempts: number;
+  usedAt: Date | null;
+  issuedTo: string;
+}
+
+export interface ExchangeVerificationDoc {
+  startedAt: Date | null;
+  startedBy: string | null;
+  conditionConfirmedAt: Date | null;
+  challenge: PinChallengeDoc | null;
+  verifiedAt: Date | null;
+  verifiedBy: string | null;
+  method: "pin" | null;
+}
+
+export interface DepositRecordDoc {
+  agreedAmount: number;
+  borrowerGivenAt: Date | null;
+  lenderReceivedAt: Date | null;
+  lenderReturnedAt: Date | null;
+  borrowerReceivedAt: Date | null;
 }
 
 export interface ExchangeDoc {
@@ -185,10 +221,20 @@ export interface ExchangeDoc {
   listingId: string;
   borrowerId: string;
   ownerId: string;
+  riskTier?: RiskTier;
   pickupAt: Date | null;
   returnedAt: Date | null;
   pickupEvidence: ListingImage[];
   returnEvidence: ListingImage[];
+  pickupCondition?: ConditionEvidenceDoc | null;
+  returnCondition?: ConditionEvidenceDoc | null;
+  handover?: ExchangeVerificationDoc;
+  returnVerification?: ExchangeVerificationDoc;
+  returnStartedAt?: Date | null;
+  returnConfirmBy?: Date | null;
+  overdueAt?: Date | null;
+  completionMethod?: "pin" | "timeout" | null;
+  depositRecord?: DepositRecordDoc;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -200,9 +246,63 @@ export interface ReviewDoc {
   authorId: string;
   recipientId: string;
   exchangeId: string;
+  /** Role of the recipient in the reviewed exchange. */
   role: "Lender" | "Borrower";
   rating: number;
   comment: string;
+  publishedAt?: Date | null;
+  revealAfter?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type ReportKind = "user" | "listing" | "transaction" | "no_show";
+export interface ReportDoc {
+  _id: ObjectId;
+  id: string;
+  kind: ReportKind;
+  reporterId: string;
+  reportedUserId?: string;
+  listingId?: string;
+  requestId?: string;
+  exchangeId?: string;
+  category: string;
+  description: string;
+  evidence: ListingImage[];
+  status: "open" | "reviewing" | "resolved" | "dismissed";
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BlockDoc {
+  _id: ObjectId;
+  id: string;
+  blockerId: string;
+  blockedId: string;
+  createdAt: Date;
+}
+
+export type DisputeStatus = "open" | "awaiting_response" | "under_review" | "resolved" | "rejected" | "withdrawn";
+export interface DisputeDoc {
+  _id: ObjectId;
+  id: string;
+  exchangeId: string;
+  requestId: string;
+  openedBy: string;
+  otherParty: string;
+  type: string;
+  description: string;
+  requestedAmount: number | null;
+  evidence: ListingImage[];
+  status: DisputeStatus;
+  responseText: string | null;
+  responseEvidence: ListingImage[];
+  respondedAt: Date | null;
+  responseDueAt: Date | null;
+  resolvedBy: string | null;
+  resolution: string | null;
+  resolutionReason: string | null;
+  resolvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -255,6 +355,9 @@ export const collections = {
   requests: db.collection<BorrowRequestDoc>("borrowRequests"),
   exchanges: db.collection<ExchangeDoc>("exchanges"),
   reviews: db.collection<ReviewDoc>("reviews"),
+  reports: db.collection<ReportDoc>("reports"),
+  blocks: db.collection<BlockDoc>("blocks"),
+  disputes: db.collection<DisputeDoc>("disputes"),
   conversations: db.collection<ConversationDoc>("conversations"),
   messages: db.collection<MessageDoc>("messages"),
   rateLimits: db.collection<RateLimitDoc>("appRateLimits"),

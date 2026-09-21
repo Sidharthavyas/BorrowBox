@@ -5,7 +5,7 @@ import { auth } from "@/lib/server/auth";
 import { collections } from "@/lib/server/models";
 import { ensureProfile } from "@/lib/server/profiles";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import { accountToClient } from "@/lib/server/serializers";
+import { accountFor } from "@/lib/server/trust-profile";
 import { requireSession } from "@/lib/server/session";
 import { profilePatchSchema } from "@/lib/server/validation";
 
@@ -17,7 +17,7 @@ export const GET = api(async (request) => {
   const profile = await ensureProfile(session);
   const user = await collections.authUsers.findOne({ id: session.user.id });
   if (!user) throw new HttpError(404, "Account not found.", "not_found");
-  return ok({ account: accountToClient(user, profile) });
+  return ok({ account: await accountFor(user, profile) });
 });
 
 export const PATCH = api(async (request) => {
@@ -47,6 +47,11 @@ export const PATCH = api(async (request) => {
     collections.profiles.findOne({ _id: session.user.id }),
   ]);
   if (!user || !profile) throw new Error("Profile update failed.");
-  await audit({ actorId: session.user.id, action: "account.profile_updated", targetType: "user", targetId: session.user.id });
-  return ok({ account: accountToClient(user, profile) });
+  await audit({
+    actorId: session.user.id,
+    action: "account.profile_updated",
+    targetType: "user",
+    targetId: session.user.id,
+  });
+  return ok({ account: await accountFor(user, profile) });
 });

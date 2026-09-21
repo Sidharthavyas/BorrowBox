@@ -5,15 +5,18 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { TitleBar } from "@/components/layout/TopBars";
 import { ReviewCard } from "@/components/listings/ReviewCard";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StarRow } from "@/components/ui/Rating";
+import { StarLine } from "@/components/ui/Rating";
 import { apiRequest } from "@/lib/api/client";
-import { plural } from "@/lib/format";
 import type { Account, Review } from "@/lib/types";
 
 export function ReviewsScreen() {
   const header = <TitleBar title="Reviews" fallback="/profile" />;
   return (
-    <RequireAuth header={header} title="Log in to see your reviews" body="Reviews from people you've lent to and borrowed from show up here.">
+    <RequireAuth
+      header={header}
+      title="Log in to see your reviews"
+      body="Reviews from people you've lent to and borrowed from show up here."
+    >
       {(account) => <ReviewsBody account={account} header={header} />}
     </RequireAuth>
   );
@@ -28,17 +31,24 @@ function ReviewsBody({ account, header }: { account: Account; header: React.Reac
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<{ items: Review[]; nextCursor: string | null }>(`/api/reviews?subjectId=${encodeURIComponent(account.id)}&limit=20`, {
-      cache: "no-store",
-      signal: controller.signal,
-    }).then((data) => {
-      setReviews(data.items);
-      setNextCursor(data.nextCursor);
-    }).catch((error) => {
-      if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Reviews could not be loaded.");
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
+    void apiRequest<{ items: Review[]; nextCursor: string | null }>(
+      `/api/reviews?subjectId=${encodeURIComponent(account.id)}&limit=20`,
+      {
+        cache: "no-store",
+        signal: controller.signal,
+      },
+    )
+      .then((data) => {
+        setReviews(data.items);
+        setNextCursor(data.nextCursor);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setLoadError(error instanceof Error ? error.message : "Reviews could not be loaded.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [account.id]);
 
@@ -68,21 +78,37 @@ function ReviewsBody({ account, header }: { account: Account; header: React.Reac
       {header}
       {loading ? (
         <p className="tiny pad">Loading reviews…</p>
-      ) : reviews.length && account.rating != null ? (
+      ) : reviews.length ? (
         <>
-          <div className="pad" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="rating-big">{account.rating}</div>
-            <div>
-              <StarRow rating={account.rating} />
-              <div className="tiny mt8">
-                {plural(reviews.length, "review")} · {plural(account.exchanges, "successful exchange")}
-              </div>
+          <div className="pad trust-role-grid">
+            <div className="trust-role-card">
+              <div className="small-label">As borrower</div>
+              <StarLine
+                rating={account.ratingAsBorrower}
+                count={account.borrowerReviewCount ? `${account.borrowerReviewCount} reviews` : undefined}
+              />
+              <div className="tiny mt8">{account.completedBorrows} completed borrows</div>
+            </div>
+            <div className="trust-role-card">
+              <div className="small-label">As lender</div>
+              <StarLine
+                rating={account.ratingAsLender}
+                count={account.lenderReviewCount ? `${account.lenderReviewCount} reviews` : undefined}
+              />
+              <div className="tiny mt8">{account.completedLends} completed lends</div>
             </div>
           </div>
           <div className="stack">
-            {reviews.map((review) => <ReviewCard key={review.id} review={review} />)}
+            {reviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
             {nextCursor ? (
-              <button type="button" className="btn btn-ghost btn-sm" disabled={loadingMore} onClick={() => void loadMore()}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+              >
                 {loadingMore ? "Loading more…" : "Load more reviews"}
               </button>
             ) : null}
@@ -92,8 +118,8 @@ function ReviewsBody({ account, header }: { account: Account; header: React.Reac
       ) : (
         <EmptyState
           icon="star"
-          title="No reviews yet"
-          body="After your first completed exchange, you and the other person can review each other."
+          title="No published reviews yet"
+          body="Reviews appear after both people submit, or automatically after seven days."
           action={{ label: "Find something nearby", href: "/search" }}
         />
       )}

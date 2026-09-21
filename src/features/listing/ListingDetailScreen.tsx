@@ -7,6 +7,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import { FavoriteButton } from "@/components/listings/FavoriteButton";
 import { ListingMedia } from "@/components/listings/ListingMedia";
 import { ReviewCard } from "@/components/listings/ReviewCard";
+import { ReportSheet } from "@/components/safety/ReportSheet";
 import { SafetyCard } from "@/components/listings/SafetyCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -43,17 +44,20 @@ export function ListingDetailScreen({ id }: { id: string }) {
     void apiRequest<{ listing: Listing; owner: PublicUser | null }>(
       `/api/listings/${id}?location=${encodeURIComponent(state.location)}`,
       { cache: "no-store", signal: controller.signal },
-    ).then((data) => {
-      mergeState((current) => ({
-        ...current,
-        listings: [data.listing, ...current.listings.filter((item) => item.id !== data.listing.id)],
-        accounts: data.owner
-          ? { ...current.accounts, [data.owner.id]: { ...data.owner, email: "", phone: "" } }
-          : current.accounts,
-      }));
-    }).catch(() => undefined).finally(() => {
-      if (!controller.signal.aborted) setDetailLoading(false);
-    });
+    )
+      .then((data) => {
+        mergeState((current) => ({
+          ...current,
+          listings: [data.listing, ...current.listings.filter((item) => item.id !== data.listing.id)],
+          accounts: data.owner
+            ? { ...current.accounts, [data.owner.id]: { ...data.owner, email: "", phone: "" } }
+            : current.accounts,
+        }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailLoading(false);
+      });
     return () => controller.abort();
   }, [hydrated, id, listing, state.location]);
 
@@ -63,7 +67,9 @@ export function ListingDetailScreen({ id }: { id: string }) {
     void apiRequest<{ items: Review[] }>(`/api/reviews?subjectId=${encodeURIComponent(listing.ownerId)}`, {
       cache: "no-store",
       signal: controller.signal,
-    }).then((data) => setReviews(data.items)).catch(() => undefined);
+    })
+      .then((data) => setReviews(data.items))
+      .catch(() => undefined);
     return () => controller.abort();
   }, [listing?.ownerId]);
 
@@ -123,18 +129,21 @@ export function ListingDetailScreen({ id }: { id: string }) {
 
           {owner ? (
             <Link href={mine ? "/profile" : `/people/${owner.id}`} className="owner-row">
-              <Avatar id={owner.id} name={owner.name} size="l" />
+              <Avatar id={owner.id} name={owner.name} image={owner.image} size="l" />
               <div className="meta">
                 <div className="name-row">
                   <span className="nm">{owner.name}</span>
-                  {owner.verification.phone && owner.verification.email ? (
+                  {owner.verification.email ? (
                     <span className="pill verified">
-                      <Icon name="check" size={11} color="var(--success)" /> Verified member
+                      <Icon name="check" size={11} color="var(--success)" /> Email verified
                     </span>
                   ) : null}
                 </div>
                 <div className="mt8">
-                  <StarLine rating={owner.rating} count={`${owner.exchanges} exchanges`} />
+                  <StarLine
+                    rating={owner.ratingAsLender}
+                    count={owner.lenderReviewCount ? `${owner.lenderReviewCount} lender reviews` : undefined}
+                  />
                 </div>
                 {owner.bio ? (
                   <div className="tiny" style={{ marginTop: 3 }}>
@@ -189,27 +198,23 @@ export function ListingDetailScreen({ id }: { id: string }) {
               </h2>
               <div className="trust mt12">
                 <ul>
-                  <li className={owner.verification.phone && owner.verification.email ? undefined : "off"}>
-                    <Icon
-                      name={owner.verification.phone && owner.verification.email ? "check" : "clock"}
-                      size={16}
-                      color={owner.verification.phone ? "var(--success)" : "var(--olive)"}
-                    />
-                    {owner.verification.phone && owner.verification.email
-                      ? "Phone and email verified"
-                      : "Verification in progress"}
-                  </li>
+                  {owner.verification.email ? (
+                    <li>
+                      <Icon name="check" size={16} color="var(--success)" /> Email verified
+                    </li>
+                  ) : null}
                   <li>
                     <Icon name="star" size={16} fill="var(--star)" color="var(--star)" strokeWidth={1} />
-                    {owner.rating != null
-                      ? `${owner.rating} rating from ${owner.exchanges} exchanges`
-                      : "New to BorrowBox, no ratings yet"}
+                    {owner.ratingAsLender != null
+                      ? `${owner.ratingAsLender} lender rating from ${owner.lenderReviewCount} reviews`
+                      : "New to BorrowBox as a lender"}
                   </li>
                   <li>
-                    <Icon name="swap" size={16} /> {owner.exchanges} successful exchanges, {owner.lent} items lent
+                    <Icon name="swap" size={16} /> {owner.completedExchanges} completed exchanges,{" "}
+                    {owner.completedLends} completed lends
                   </li>
                   <li>
-                    <Icon name="cam" size={16} /> Condition photos recorded at handover
+                    <Icon name="cam" size={16} /> Two-sided condition and return verification
                   </li>
                 </ul>
               </div>
@@ -237,6 +242,11 @@ export function ListingDetailScreen({ id }: { id: string }) {
           <div className="mt16">
             <SafetyCard />
           </div>
+          {!mine && account ? (
+            <div className="mt12">
+              <ReportSheet kind="listing" listingId={listing.id} label="Report listing" />
+            </div>
+          ) : null}
         </div>
 
         <div className="actionbar">
@@ -324,10 +334,12 @@ function Gallery({ listing }: { listing: Listing }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightboxIndex(null);
       if (event.key === "ArrowLeft") {
-        setLightboxIndex((current) => current === null || !imageCount ? current : (current - 1 + imageCount) % imageCount);
+        setLightboxIndex((current) =>
+          current === null || !imageCount ? current : (current - 1 + imageCount) % imageCount,
+        );
       }
       if (event.key === "ArrowRight") {
-        setLightboxIndex((current) => current === null || !imageCount ? current : (current + 1) % imageCount);
+        setLightboxIndex((current) => (current === null || !imageCount ? current : (current + 1) % imageCount));
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -437,7 +449,12 @@ function Gallery({ listing }: { listing: Listing }) {
             lightboxGo(lightboxIndex + (endX < startX ? 1 : -1));
           }}
         >
-          <button type="button" className="icon-btn lightbox-close" aria-label="Close photo viewer" onClick={() => setLightboxIndex(null)}>
+          <button
+            type="button"
+            className="icon-btn lightbox-close"
+            aria-label="Close photo viewer"
+            onClick={() => setLightboxIndex(null)}
+          >
             <Icon name="x" size={20} />
           </button>
           <div className="lightbox-stage" onClick={(event) => event.stopPropagation()}>
