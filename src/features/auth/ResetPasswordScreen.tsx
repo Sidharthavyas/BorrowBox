@@ -9,7 +9,9 @@ import { LIMITS } from "@/lib/validation";
 
 export function ResetPasswordScreen({ token, routeError }: { token: string; routeError: boolean }) {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | undefined>(routeError || !token ? "This reset link is invalid or expired." : undefined);
+  const [error, setError] = useState<string | undefined>(
+    routeError || !token ? "This reset link is invalid or expired." : undefined,
+  );
   const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -30,11 +32,15 @@ export function ResetPasswordScreen({ token, routeError }: { token: string; rout
       <TitleBar title="Choose new password" fallback="/login" />
       <div className="auth-intro">
         <h2 style={{ fontSize: 26 }}>{done ? "Password updated" : "Set a new password"}</h2>
-        <p className="sub mt8">{done ? "You can now log in with your new password." : "Use a password you do not reuse on other sites."}</p>
+        <p className="sub mt8">
+          {done ? "You can now log in with your new password." : "Use a password you do not reuse on other sites."}
+        </p>
       </div>
       <div className="pad">
         {done ? (
-          <Link className="btn btn-primary" href="/login">Log in</Link>
+          <Link className="btn btn-primary" href="/login">
+            Log in
+          </Link>
         ) : (
           <form onSubmit={(event) => void submit(event)}>
             <Field id="new-password" label="New password" error={error}>

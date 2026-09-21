@@ -65,7 +65,8 @@ function Settings({ accountId, header }: { accountId: string; header: React.Reac
             Your BorrowBox data is synced securely
           </div>
           <p className="tiny mt8">
-            Listings, requests, saved items and messages are stored in your account. Payments and identity-document verification are intentionally not enabled yet.
+            Listings, requests, saved items and messages are stored in your account. Payments and identity-document
+            verification are intentionally not enabled yet.
           </p>
         </div>
 
@@ -109,10 +110,12 @@ function Settings({ accountId, header }: { accountId: string; header: React.Reac
           const choice = confirm;
           setConfirm(null);
           if (choice === "logout") {
-            void logOut().then(() => {
-              toast("Logged out");
-              router.replace("/");
-            }).catch(() => toast("Could not log out. Please try again."));
+            void logOut()
+              .then(() => {
+                toast("Logged out");
+                router.replace("/");
+              })
+              .catch(() => toast("Could not log out. Please try again."));
           } else {
             resetDeviceData();
             toast("Device preferences cleared");

@@ -49,7 +49,11 @@ function inspectJpeg(buffer: Buffer): InspectedImage | null {
     if (offset + 2 > buffer.length) break;
     const length = buffer.readUInt16BE(offset);
     if (length < 2 || offset + length > buffer.length) break;
-    const sof = (marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf);
+    const sof =
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf);
     if (sof && length >= 7) {
       const height = buffer.readUInt16BE(offset + 3);
       const width = buffer.readUInt16BE(offset + 5);
@@ -61,7 +65,8 @@ function inspectJpeg(buffer: Buffer): InspectedImage | null {
 }
 
 function inspectWebp(buffer: Buffer): InspectedImage | null {
-  if (buffer.length < 30 || buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WEBP") return null;
+  if (buffer.length < 30 || buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WEBP")
+    return null;
   const kind = buffer.toString("ascii", 12, 16);
   if (kind === "VP8X" && buffer.length >= 30) {
     const width = 1 + buffer.readUIntLE(24, 3);

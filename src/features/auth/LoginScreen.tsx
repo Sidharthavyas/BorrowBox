@@ -119,7 +119,11 @@ export function LoginScreen({ next }: { next: string }) {
 
         <p className="tiny auth-foot">
           New to BorrowBox?{" "}
-          <Link className="link-btn" style={{ color: "var(--ink)" }} href={`/register?next=${encodeURIComponent(next)}`}>
+          <Link
+            className="link-btn"
+            style={{ color: "var(--ink)" }}
+            href={`/register?next=${encodeURIComponent(next)}`}
+          >
             Create an account
           </Link>
         </p>

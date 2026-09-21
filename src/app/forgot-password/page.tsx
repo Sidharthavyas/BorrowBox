@@ -46,7 +46,11 @@ export default function ForgotPasswordPage() {
           {pending ? "Sending…" : "Send reset link"}
         </button>
         {sent ? <p className="tiny mt16">If that email is registered, a reset link has been sent.</p> : null}
-        <p className="tiny auth-foot"><Link className="link-btn" href="/login">Back to login</Link></p>
+        <p className="tiny auth-foot">
+          <Link className="link-btn" href="/login">
+            Back to login
+          </Link>
+        </p>
       </form>
     </div>
   );

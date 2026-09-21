@@ -54,7 +54,10 @@ export function isCategoryId(value: string): value is CategoryId {
 
 export function categoryOptions(extra: readonly string[] = []): Category[] {
   const seen = new Set<string>();
-  const all = [...LISTABLE_CATEGORIES, ...extra.map((id) => ({ id, label: categoryLabel(id), icon: "grid" as IconName }))];
+  const all = [
+    ...LISTABLE_CATEGORIES,
+    ...extra.map((id) => ({ id, label: categoryLabel(id), icon: "grid" as IconName })),
+  ];
   return all.filter((category) => {
     if (category.id === "all" || !isCategoryId(category.id) || seen.has(category.id)) return false;
     seen.add(category.id);

@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from "react";
 import { apiRequest } from "@/lib/api/client";
-import type { Account, AppState, BorrowRequest, ChatMessage, Listing, ListingDraft, NotificationPrefs } from "@/lib/types";
+import type {
+  Account,
+  AppState,
+  BorrowRequest,
+  ChatMessage,
+  Listing,
+  ListingDraft,
+  NotificationPrefs,
+} from "@/lib/types";
 import { createInitialState } from "./initial-state";
 import { GUEST } from "./selectors";
 
@@ -159,5 +167,9 @@ export function useAppState(): AppState {
 }
 
 export function useHydrated(): boolean {
-  return useSyncExternalStore(subscribe, () => serverHydrated, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => serverHydrated,
+    () => false,
+  );
 }

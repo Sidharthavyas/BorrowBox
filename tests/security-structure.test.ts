@@ -10,7 +10,10 @@ test("listing writes derive ownership from the authenticated session", async () 
   const route = await source("src/app/api/listings/route.ts");
   const validation = await source("src/lib/server/validation.ts");
   assert.match(route, /ownerId: session\.user\.id/);
-  const createSchema = validation.slice(validation.indexOf("export const listingCreateSchema"), validation.indexOf("export const listingPatchSchema"));
+  const createSchema = validation.slice(
+    validation.indexOf("export const listingCreateSchema"),
+    validation.indexOf("export const listingPatchSchema"),
+  );
   assert.doesNotMatch(createSchema, /ownerId/);
 });
 

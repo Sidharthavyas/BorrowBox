@@ -20,7 +20,14 @@ interface PhotoPickerProps {
   preservePublicIds?: ReadonlySet<string>;
 }
 
-export function PhotoPicker({ images, art, artChosen, onImagesChange, onArtChange, preservePublicIds }: PhotoPickerProps) {
+export function PhotoPicker({
+  images,
+  art,
+  artChosen,
+  onImagesChange,
+  onArtChange,
+  preservePublicIds,
+}: PhotoPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -175,7 +182,8 @@ export function PhotoPicker({ images, art, artChosen, onImagesChange, onArtChang
         </div>
       ) : (
         <p className="field-note">
-          The cover photo shows in search results. Photos are validated by BorrowBox and delivered through the image CDN.
+          The cover photo shows in search results. Photos are validated by BorrowBox and delivered through the image
+          CDN.
         </p>
       )}
     </div>

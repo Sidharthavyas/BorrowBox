@@ -10,9 +10,9 @@ export const runtime = "nodejs";
 type Cursor = { createdAt: string; id: string };
 
 function encodeCursor(doc: ListingDoc): string {
-  return Buffer.from(
-    JSON.stringify({ createdAt: doc.createdAt.toISOString(), id: doc.id } satisfies Cursor),
-  ).toString("base64url");
+  return Buffer.from(JSON.stringify({ createdAt: doc.createdAt.toISOString(), id: doc.id } satisfies Cursor)).toString(
+    "base64url",
+  );
 }
 
 function decodeCursor(raw: string | null): Cursor | null {
@@ -46,10 +46,7 @@ export const GET = api(async (request) => {
   };
   if (cursor) {
     const cursorDate = new Date(cursor.createdAt);
-    query.$or = [
-      { createdAt: { $lt: cursorDate } },
-      { createdAt: cursorDate, id: { $lt: cursor.id } },
-    ];
+    query.$or = [{ createdAt: { $lt: cursorDate } }, { createdAt: cursorDate, id: { $lt: cursor.id } }];
   }
 
   const docs = await collections.listings

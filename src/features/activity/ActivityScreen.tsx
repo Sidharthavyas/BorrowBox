@@ -68,10 +68,11 @@ function Activity({ account, initialTab }: { account: Account; initialTab: Tab }
     setLoadingMore(true);
     setLoadError("");
     try {
-      const data = await apiRequest<{ items: BorrowRequest[]; users: Record<string, PublicUser>; nextCursor: string | null }>(
-        `/api/requests?limit=50&cursor=${encodeURIComponent(nextCursor)}`,
-        { cache: "no-store" },
-      );
+      const data = await apiRequest<{
+        items: BorrowRequest[];
+        users: Record<string, PublicUser>;
+        nextCursor: string | null;
+      }>(`/api/requests?limit=50&cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" });
       setNextCursor(data.nextCursor);
       mergeState((current) => {
         const existingIds = new Set(current.requests.map((item) => item.id));

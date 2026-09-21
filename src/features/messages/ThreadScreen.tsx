@@ -53,19 +53,23 @@ function Thread({ id, account }: { id: string; account: Account }) {
     void apiRequest<{ messages: ChatMessage[]; other: PublicUser; nextBefore: string | null }>(`/api/messages/${id}`, {
       cache: "no-store",
       signal: controller.signal,
-    }).then((data) => {
-      const key = threadKey(account.id, id);
-      setNextBefore(data.nextBefore);
-      mergeState((current) => ({
-        ...current,
-        accounts: { ...current.accounts, [id]: { ...data.other, email: "", phone: "" } },
-        threads: { ...current.threads, [key]: data.messages },
-      }));
-    }).catch((error) => {
-      if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Conversation could not be loaded.");
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
+    })
+      .then((data) => {
+        const key = threadKey(account.id, id);
+        setNextBefore(data.nextBefore);
+        mergeState((current) => ({
+          ...current,
+          accounts: { ...current.accounts, [id]: { ...data.other, email: "", phone: "" } },
+          threads: { ...current.threads, [key]: data.messages },
+        }));
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setLoadError(error instanceof Error ? error.message : "Conversation could not be loaded.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [account.id, id]);
 
@@ -130,7 +134,12 @@ function Thread({ id, account }: { id: string; account: Account }) {
   return (
     <div className="screen narrow">
       <TitleBar title={other?.name ?? "Messages"} fallback="/messages" />
-      <div className="bubbles" role="log" aria-live="polite" aria-label={`Conversation with ${other?.name ?? "member"}`}>
+      <div
+        className="bubbles"
+        role="log"
+        aria-live="polite"
+        aria-label={`Conversation with ${other?.name ?? "member"}`}
+      >
         <p className="tiny center" style={{ marginBottom: 4 }}>
           Keep the conversation here so BorrowBox can help if something goes wrong.
         </p>
@@ -142,7 +151,11 @@ function Thread({ id, account }: { id: string; account: Account }) {
           </div>
         ) : null}
         {messages.length === 0 ? (
-          <p className="tiny center mt16">{loading ? "Loading conversation…" : `Say hi to ${firstName(other?.name ?? "this member")} and ask about their item.`}</p>
+          <p className="tiny center mt16">
+            {loading
+              ? "Loading conversation…"
+              : `Say hi to ${firstName(other?.name ?? "this member")} and ask about their item.`}
+          </p>
         ) : null}
         {messages.map((m) => {
           const mine = m.senderId === account.id;

@@ -17,9 +17,7 @@ export function listingCanonicalSlug(doc: Pick<ListingDoc, "id" | "name" | "slug
 export async function findListingByRouteKey(key: string): Promise<ListingDoc | null> {
   const isPublicId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key);
   const exact = await collections.listings.findOne(
-    isPublicId
-      ? { id: key, status: { $ne: "deleted" } }
-      : { slug: key, status: { $ne: "deleted" } },
+    isPublicId ? { id: key, status: { $ne: "deleted" } } : { slug: key, status: { $ne: "deleted" } },
   );
   if (exact) return exact;
 

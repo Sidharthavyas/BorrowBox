@@ -12,17 +12,17 @@ with server-side authentication, authorization, validation, rate limiting, Mongo
 
 ## Stack
 
-| Area | Choice |
-| --- | --- |
-| Framework | Next.js 16.3 App Router, React 19.2, TypeScript strict mode |
-| Authentication | Better Auth 1.7 with MongoDB adapter |
-| Database | MongoDB; transactions are required for booking/exchange integrity |
-| Images | Cloudinary Node SDK; authenticated server upload proxy |
-| Validation | Zod schemas on every mutation/query boundary |
-| Email | Resend for verification/password-recovery mail |
-| Styling | Existing Phase 1 CSS/design system retained |
-| Client state | Small cache over APIs; `localStorage` only for device UX and unfinished drafts |
-| Tests | Node test runner for domain/security regressions + documented staging matrix |
+| Area           | Choice                                                                         |
+| -------------- | ------------------------------------------------------------------------------ |
+| Framework      | Next.js 16.3 App Router, React 19.2, TypeScript strict mode                    |
+| Authentication | Better Auth 1.7 with MongoDB adapter                                           |
+| Database       | MongoDB; transactions are required for booking/exchange integrity              |
+| Images         | Cloudinary Node SDK; authenticated server upload proxy                         |
+| Validation     | Zod schemas on every mutation/query boundary                                   |
+| Email          | Resend for verification/password-recovery mail                                 |
+| Styling        | Existing Phase 1 CSS/design system retained                                    |
+| Client state   | Small cache over APIs; `localStorage` only for device UX and unfinished drafts |
+| Tests          | Node test runner for domain/security regressions + documented staging matrix   |
 
 ## Why Better Auth instead of Clerk
 
@@ -364,4 +364,3 @@ Phase 2 does **not** add features merely because a backend exists. Deferred item
 - `docs/PHASE2_AUDIT.md` — Phase 1 audit and mock-to-real backend mapping
 - `docs/TEST_PLAN.md` — full staging integration/security test matrix
 - `docs/VERIFICATION.md` — checks completed in the handoff environment and known environment limitation
-

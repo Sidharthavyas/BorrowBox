@@ -38,23 +38,23 @@ Page routes now present (all Phase 1 routes retained, with `/reset-password` add
 
 ## Mock-to-real mapping
 
-| Phase 1 surface | Phase 1 source of truth | Phase 2 source of truth / enforcement |
-| --- | --- | --- |
-| Authentication | Local browser account/session behavior | Better Auth + MongoDB sessions/accounts, secure cookies, email verification/recovery, optional Google OAuth |
-| Account/profile | Local store and seed people | Better Auth user + `profiles` collection; private serializer only for current account |
-| Listings | Seed data + local mutations | `listings` collection with server-derived owner, validation, indexes, ownership checks |
-| Search | In-memory browser filter | MongoDB query/aggregation with text/category/price/distance/rating/availability + cursor limit |
-| Favorites | Local store | `favorites` collection with `(userId, listingId)` uniqueness and cursor-paged saved-items API |
-| Recent activity/views | Local state | `recentViews` plus persisted requests/messages |
-| Borrow requests | Local request objects | `borrowRequests` with server price/deposit snapshots and controlled transitions |
-| Exchange lifecycle | UI-only status changes | `exchanges` plus transaction-protected state changes |
-| Double booking | Client behavior | MongoDB transaction, listing serialization write, overlap query, competing pending decline |
-| Reviews | Static seed reviews | Completed-exchange-only `reviews`, unique author/exchange pair, derived reputation |
-| Messages | Local thread data / prototype auto behavior | `conversations` and `messages`, participant-derived keys, persisted read state, cursor paging and rate limits |
-| Images | Browser/local image seam | Authenticated Cloudinary server upload with signature/MIME/dimension checks and ownership namespace |
-| Location | Locality names / rough client distance | Locality-only profile/listing fields, approximate centroid GeoJSON, server query; no exact address |
-| Notifications | Derived local events | Still derived in-app from real requests/messages and server-stored preferences; push transport deferred |
-| Settings | Local settings | Notification preferences stored in profile; device reset clears only browser UX/drafts |
+| Phase 1 surface       | Phase 1 source of truth                     | Phase 2 source of truth / enforcement                                                                         |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Authentication        | Local browser account/session behavior      | Better Auth + MongoDB sessions/accounts, secure cookies, email verification/recovery, optional Google OAuth   |
+| Account/profile       | Local store and seed people                 | Better Auth user + `profiles` collection; private serializer only for current account                         |
+| Listings              | Seed data + local mutations                 | `listings` collection with server-derived owner, validation, indexes, ownership checks                        |
+| Search                | In-memory browser filter                    | MongoDB query/aggregation with text/category/price/distance/rating/availability + cursor limit                |
+| Favorites             | Local store                                 | `favorites` collection with `(userId, listingId)` uniqueness and cursor-paged saved-items API                 |
+| Recent activity/views | Local state                                 | `recentViews` plus persisted requests/messages                                                                |
+| Borrow requests       | Local request objects                       | `borrowRequests` with server price/deposit snapshots and controlled transitions                               |
+| Exchange lifecycle    | UI-only status changes                      | `exchanges` plus transaction-protected state changes                                                          |
+| Double booking        | Client behavior                             | MongoDB transaction, listing serialization write, overlap query, competing pending decline                    |
+| Reviews               | Static seed reviews                         | Completed-exchange-only `reviews`, unique author/exchange pair, derived reputation                            |
+| Messages              | Local thread data / prototype auto behavior | `conversations` and `messages`, participant-derived keys, persisted read state, cursor paging and rate limits |
+| Images                | Browser/local image seam                    | Authenticated Cloudinary server upload with signature/MIME/dimension checks and ownership namespace           |
+| Location              | Locality names / rough client distance      | Locality-only profile/listing fields, approximate centroid GeoJSON, server query; no exact address            |
+| Notifications         | Derived local events                        | Still derived in-app from real requests/messages and server-stored preferences; push transport deferred       |
+| Settings              | Local settings                              | Notification preferences stored in profile; device reset clears only browser UX/drafts                        |
 
 ## Data model
 

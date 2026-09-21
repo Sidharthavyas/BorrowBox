@@ -72,7 +72,9 @@ export function cityForArea(area: string): string {
 }
 
 export function areasForCity(city: string, places: readonly PlaceOption[] = DEFAULT_PLACES): string[] {
-  return [...new Set(places.filter((place) => place.city === city).map((place) => place.area))].sort((a, b) => a.localeCompare(b));
+  return [...new Set(places.filter((place) => place.city === city).map((place) => place.area))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 export function mergePlaces(extra: readonly PlaceOption[] = []): PlaceOption[] {

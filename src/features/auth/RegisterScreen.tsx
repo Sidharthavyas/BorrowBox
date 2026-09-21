@@ -45,12 +45,16 @@ export function RegisterScreen({ next }: { next: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    void loadMarketplaceCatalog(controller.signal)
+      .then(setCatalog)
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
   const cityOptions = [...new Set(catalog.places.map((place) => place.city))];
-  const areaOptions = values.city ? areasForCity(values.city, catalog.places) : [...new Set(catalog.places.map((place) => place.area))];
+  const areaOptions = values.city
+    ? areasForCity(values.city, catalog.places)
+    : [...new Set(catalog.places.map((place) => place.area))];
 
   const set = (key: RegisterField, value: string) => {
     const nextValues = { ...values, [key]: value };
@@ -113,9 +117,11 @@ export function RegisterScreen({ next }: { next: string }) {
         </Field>
         <Field id="reg-phone" label="Mobile number" hint="for handover coordination" error={errors.phone}>
           <div className="prefix">
-            <span className="rs" style={{ fontSize: 15 }}>+91</span>
+            <span className="rs" style={{ fontSize: 15 }}>
+              +91
+            </span>
             <input
-                className="input"
+              className="input"
               style={{ paddingLeft: 52 }}
               type="tel"
               inputMode="numeric"
@@ -144,7 +150,9 @@ export function RegisterScreen({ next }: { next: string }) {
             {...fieldA11y("reg-city", errors.city)}
           />
           <datalist id="reg-city-options">
-            {cityOptions.map((city) => <option key={city} value={city} />)}
+            {cityOptions.map((city) => (
+              <option key={city} value={city} />
+            ))}
           </datalist>
         </Field>
         <Field
@@ -152,7 +160,11 @@ export function RegisterScreen({ next }: { next: string }) {
           label="Your area"
           hint="you can type a new locality"
           error={errors.area}
-          note={<p className="field-note"><Icon name="eye" size={12} /> We use only an approximate locality. Your exact address is never public.</p>}
+          note={
+            <p className="field-note">
+              <Icon name="eye" size={12} /> We use only an approximate locality. Your exact address is never public.
+            </p>
+          }
         >
           <input
             className="input"
@@ -163,10 +175,17 @@ export function RegisterScreen({ next }: { next: string }) {
             {...fieldA11y("reg-area", errors.area)}
           />
           <datalist id="reg-area-options">
-            {areaOptions.map((area) => <option key={area} value={area} />)}
+            {areaOptions.map((area) => (
+              <option key={area} value={area} />
+            ))}
           </datalist>
         </Field>
-        <Field id="reg-password" label="Password" hint={`at least ${LIMITS.passwordMin} characters`} error={errors.password}>
+        <Field
+          id="reg-password"
+          label="Password"
+          hint={`at least ${LIMITS.passwordMin} characters`}
+          error={errors.password}
+        >
           <input
             className="input"
             type="password"

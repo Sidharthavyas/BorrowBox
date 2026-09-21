@@ -19,7 +19,9 @@ export function LocationButton({ variant = "inline" }: { variant?: "inline" | "m
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    void loadMarketplaceCatalog(controller.signal)
+      .then(setCatalog)
+      .catch(() => undefined);
     return () => controller.abort();
   }, [open]);
 

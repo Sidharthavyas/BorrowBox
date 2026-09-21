@@ -34,7 +34,9 @@ function EditForm({ account, header }: { account: Account; header: React.ReactNo
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    void loadMarketplaceCatalog(controller.signal)
+      .then(setCatalog)
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -87,7 +89,9 @@ function EditForm({ account, header }: { account: Account; header: React.ReactNo
             {...fieldA11y("p-city", submitted && city.trim().length < 2 ? "Enter your city." : undefined)}
           />
           <datalist id="profile-city-options">
-            {cityOptions.map((value) => <option key={value} value={value} />)}
+            {cityOptions.map((value) => (
+              <option key={value} value={value} />
+            ))}
           </datalist>
         </Field>
         <Field
@@ -109,7 +113,9 @@ function EditForm({ account, header }: { account: Account; header: React.ReactNo
             {...fieldA11y("p-area", submitted && area.trim().length < 2 ? "Enter your locality." : undefined)}
           />
           <datalist id="profile-area-options">
-            {areaOptions.map((value) => <option key={value} value={value} />)}
+            {areaOptions.map((value) => (
+              <option key={value} value={value} />
+            ))}
           </datalist>
         </Field>
         <Field

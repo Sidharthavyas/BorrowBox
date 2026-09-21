@@ -65,10 +65,9 @@ export function SavedScreen() {
     setLoadingMore(true);
     setLoadError("");
     try {
-      const data = await apiRequest<SavedPage>(
-        `/api/profile/saved?limit=30&cursor=${encodeURIComponent(nextCursor)}`,
-        { cache: "no-store" },
-      );
+      const data = await apiRequest<SavedPage>(`/api/profile/saved?limit=30&cursor=${encodeURIComponent(nextCursor)}`, {
+        cache: "no-store",
+      });
       setNextCursor(data.nextCursor);
       mergeState((current) => {
         const saved = current.favorites[me] ?? [];
@@ -124,7 +123,12 @@ export function SavedScreen() {
           </div>
           {nextCursor ? (
             <div className="pad center mt16">
-              <button type="button" className="btn btn-ghost btn-sm" disabled={loadingMore} onClick={() => void loadMore()}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+              >
                 {loadingMore ? "Loading more…" : "Load more saved items"}
               </button>
               {loadError ? <p className="tiny mt8">{loadError}</p> : null}

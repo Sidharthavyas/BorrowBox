@@ -29,7 +29,9 @@ export function HomeScreen() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadMarketplaceCatalog(controller.signal).then(setCatalog).catch(() => undefined);
+    void loadMarketplaceCatalog(controller.signal)
+      .then(setCatalog)
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -112,7 +114,11 @@ export function HomeScreen() {
 
       <nav className="cats" aria-label="Categories">
         {categoryNav.map((c) => (
-          <Link key={c.id} href={c.id === "all" ? "/search" : `/search?cat=${encodeURIComponent(c.id)}`} className="cat">
+          <Link
+            key={c.id}
+            href={c.id === "all" ? "/search" : `/search?cat=${encodeURIComponent(c.id)}`}
+            className="cat"
+          >
             <Icon name={c.icon} size={22} />
             <span>{c.label}</span>
           </Link>

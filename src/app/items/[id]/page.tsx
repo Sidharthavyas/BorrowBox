@@ -13,7 +13,11 @@ export async function generateMetadata(props: PageProps<"/items/[id]">): Promise
   try {
     const listing = await findListingByRouteKey(parsed.data);
     if (!listing || listing.status !== "active") return { title: "Item", robots: { index: false } };
-    const description = `${inr(listing.pricePerDay)}/day · ${categoryLabel(listing.category)} in ${listing.area}, ${listing.city}. ${listing.description}`.slice(0, 180);
+    const description =
+      `${inr(listing.pricePerDay)}/day · ${categoryLabel(listing.category)} in ${listing.area}, ${listing.city}. ${listing.description}`.slice(
+        0,
+        180,
+      );
     const slug = listingCanonicalSlug(listing);
     return {
       title: `Borrow ${listing.name}`,

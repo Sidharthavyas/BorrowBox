@@ -92,7 +92,9 @@ function MyListingsBody({ account, header }: { account: Account; header: React.R
       ) : items.length ? (
         <>
           <div className="stack">
-            {items.map((listing) => <ListingRow key={listing.id} listing={listing} />)}
+            {items.map((listing) => (
+              <ListingRow key={listing.id} listing={listing} />
+            ))}
           </div>
           <div className="pad mt16 btn-stack">
             {nextCursor ? (

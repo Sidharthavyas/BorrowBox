@@ -49,22 +49,31 @@ function RequestGate({ id, account }: { id: string; account: Account }) {
     void apiRequest<{ listing: Listing; owner: PublicUser | null }>(
       `/api/listings/${id}?location=${encodeURIComponent(state.location)}`,
       { cache: "no-store", signal: controller.signal },
-    ).then((data) => {
-      mergeState((current) => ({
-        ...current,
-        listings: [data.listing, ...current.listings.filter((item) => item.id !== data.listing.id)],
-        accounts: data.owner
-          ? { ...current.accounts, [data.owner.id]: { ...data.owner, email: "", phone: "" } }
-          : current.accounts,
-      }));
-    }).catch(() => undefined).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
+    )
+      .then((data) => {
+        mergeState((current) => ({
+          ...current,
+          listings: [data.listing, ...current.listings.filter((item) => item.id !== data.listing.id)],
+          accounts: data.owner
+            ? { ...current.accounts, [data.owner.id]: { ...data.owner, email: "", phone: "" } }
+            : current.accounts,
+        }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [id, listing, state.location]);
 
   if (!listing) {
-    if (loading) return <div className="screen narrow">{header}<p className="tiny pad">Loading item…</p></div>;
+    if (loading)
+      return (
+        <div className="screen narrow">
+          {header}
+          <p className="tiny pad">Loading item…</p>
+        </div>
+      );
     return (
       <div className="screen narrow">
         {header}

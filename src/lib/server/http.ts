@@ -46,7 +46,6 @@ export function requestId(request: Request): string {
   return request.headers.get("x-request-id")?.slice(0, 128) || crypto.randomUUID();
 }
 
-
 function assertRequestOrigin(request: Request) {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase())) return;
   const fetchSite = request.headers.get("sec-fetch-site");

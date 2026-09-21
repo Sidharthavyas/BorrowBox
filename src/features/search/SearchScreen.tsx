@@ -124,7 +124,10 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
     setFilters((current) => ({
       ...current,
       city,
-      area: city === "any" || current.area === "any" || areasForCity(city, catalog.places).includes(current.area) ? current.area : "any",
+      area:
+        city === "any" || current.area === "any" || areasForCity(city, catalog.places).includes(current.area)
+          ? current.area
+          : "any",
     }));
   const clearAll = () => setFilters({ ...DEFAULT_FILTERS });
 
@@ -237,17 +240,29 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
           />
           <div id="more-filters" className={moreOpen ? "" : "collapsed-mobile"}>
             <p className="filter-label">City</p>
-            <select className="input filter-select" value={filters.city} onChange={(event) => setCity(event.target.value)}>
+            <select
+              className="input filter-select"
+              value={filters.city}
+              onChange={(event) => setCity(event.target.value)}
+            >
               <option value="any">Any city</option>
               {cities.map((city) => (
-                <option key={city} value={city}>{city}</option>
+                <option key={city} value={city}>
+                  {city}
+                </option>
               ))}
             </select>
             <p className="filter-label">Locality</p>
-            <select className="input filter-select" value={filters.area} onChange={(event) => set("area", event.target.value)}>
+            <select
+              className="input filter-select"
+              value={filters.area}
+              onChange={(event) => set("area", event.target.value)}
+            >
               <option value="any">Any locality</option>
               {areaChoices.map((area) => (
-                <option key={area} value={area}>{area}</option>
+                <option key={area} value={area}>
+                  {area}
+                </option>
               ))}
             </select>
             <p className="filter-label">Condition</p>
@@ -303,7 +318,12 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
               </div>
               {nextCursor ? (
                 <div className="pad center mt16">
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={loadingMore} onClick={() => void loadMore()}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={loadingMore}
+                    onClick={() => void loadMore()}
+                  >
                     {loadingMore ? "Loading more…" : "Load more"}
                   </button>
                   {loadMoreError ? <p className="tiny mt8">{loadMoreError}</p> : null}
