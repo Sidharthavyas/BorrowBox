@@ -2,13 +2,23 @@
    Brand
    ============================================================ */
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.03em;
+  line-height: 1;
 }
-.wordmark span {
-  color: var(--lime);
-  -webkit-text-stroke: 0.6px var(--ink);
+.wordmark-mark {
+  flex: none;
+  /* Scale the mark with the wordmark's font size. */
+  height: 1.3em;
+  width: auto;
+}
+.wordmark-text span {
+  /* Deeper lime keeps "Here" legible on cream while staying on-brand. */
+  color: var(--lime-deep);
 }
 
 /* ============================================================

@@ -1,7 +1,8 @@
-/* BorrowBox design tokens — identical to the HTML prototype, plus layout tokens. */
+/* BorrowHere design tokens — identical to the HTML prototype, plus layout tokens. */
 :root {
   --lime: #b8f23d;
   --lime-soft: #edfbd1;
+  --lime-deep: #8fcc1c;
   --cream: #f7f5ee;
   --ink: #171816;
   --olive: #6f756b;

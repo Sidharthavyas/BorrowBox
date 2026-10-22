@@ -77,7 +77,7 @@ export const DELETE = api(async (request) => {
     ),
   ]);
   if (inUse || inSnapshot || inExchange || inReport || inDispute) {
-    throw new HttpError(409, "This image is still referenced by BorrowBox.", "image_in_use");
+    throw new HttpError(409, "This image is still referenced by BorrowHere.", "image_in_use");
   }
   await destroyImage(publicId);
   return noContent();

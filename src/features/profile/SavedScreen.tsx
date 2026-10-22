@@ -111,7 +111,7 @@ export function SavedScreen() {
         <EmptyState
           icon="heart"
           title="Log in to see saved items"
-          body="Saved items are kept securely with your BorrowBox account."
+          body="Saved items are kept securely with your BorrowHere account."
           action={{ label: "Log in", href: "/login?next=%2Fprofile%2Fsaved" }}
         />
       ) : items.length ? (

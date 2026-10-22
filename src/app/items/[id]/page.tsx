@@ -23,7 +23,7 @@ export async function generateMetadata(props: PageProps<"/items/[id]">): Promise
       title: `Borrow ${listing.name}`,
       description,
       openGraph: {
-        title: `Borrow ${listing.name} on BorrowBox`,
+        title: `Borrow ${listing.name} on BorrowHere`,
         description,
         images: listing.images[0]?.src ? [listing.images[0].src] : undefined,
         url: `/items/${slug}`,

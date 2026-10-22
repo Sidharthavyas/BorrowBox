@@ -185,7 +185,7 @@ export function SearchScreen({ initialFilters }: { initialFilters: SearchFilters
             type="search"
             value={filters.q}
             onChange={(e) => set("q", e.target.value)}
-            placeholder="Search for tripod, books, calculator..."
+            placeholder="Search tripod, books, speaker…"
             enterKeyHint="search"
             autoComplete="off"
             maxLength={80}

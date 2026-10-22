@@ -15,7 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const active = activeNav(pathname);
 
   useEffect(() => {
-    void refreshServerState().catch((error) => console.error("BorrowBox bootstrap failed", error));
+    void refreshServerState().catch((error) => console.error("BorrowHere bootstrap failed", error));
   }, []);
 
   useEffect(() => {

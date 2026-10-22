@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { Wordmark } from "@/components/ui/Logo";
 import { completeOnboarding } from "@/lib/store/actions";
 
 export function WelcomeScreen({ handClassName }: { handClassName: string }) {
@@ -21,25 +22,12 @@ export function WelcomeScreen({ handClassName }: { handClassName: string }) {
         </button>
       </div>
       <div className="welcome-brand">
-        <div className="mark">
-          Borrow<span>Box</span>
-        </div>
-        <svg
-          className="sparks"
-          width="40"
-          height="26"
-          viewBox="0 0 40 26"
-          fill="none"
-          stroke="var(--lime)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M6 16 2 22M18 8 16 1M28 14l8-6" />
-        </svg>
+        <h1 className="visually-hidden">BorrowHere</h1>
+        <Wordmark className="wordmark mark" />
+        <p className="welcome-tagline">Need it. Don&rsquo;t buy it. Borrow it.</p>
       </div>
-      <h1>Borrow things from people around you.</h1>
-      <p className="sub mt8">Save money. Share more. Build a stronger community.</p>
+      <h2 className="welcome-title">Find useful things to borrow from people nearby.</h2>
+      <p className="sub mt8">Someone nearby has what you need. Save money, share more, waste less.</p>
 
       <div className="hero-wrap mt16">
         <HeroIllustration />
@@ -54,12 +42,12 @@ export function WelcomeScreen({ handClassName }: { handClassName: string }) {
 
       <ul className="benefits">
         <li className="benefit">
-          <Icon name="leaf" size={26} />
-          <span>Save money</span>
+          <Icon name="pin" size={26} />
+          <span>Local &amp; nearby</span>
         </li>
         <li className="benefit">
           <Icon name="users" size={26} />
-          <span>Build community</span>
+          <span>Real people</span>
         </li>
         <li className="benefit">
           <Icon name="recycle" size={26} />
@@ -131,7 +119,7 @@ function HeroIllustration() {
       <circle cx="232" cy="196" r="17" fill="none" />
       <path d="M226 192v2M238 192v2M225 202a9 9 0 0 0 14 0" />
       <g stroke="var(--lime)">
-        <path d="M288 108l14-8M292 130h16M284 88l8-12M30 118l-12-6M34 96l-8-12" />
+        <path d="M288 108l14-8M292 130h16M30 118l-12-6M34 96l-8-12" />
       </g>
     </svg>
   );

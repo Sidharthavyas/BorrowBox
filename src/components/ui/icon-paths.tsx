@@ -1,4 +1,4 @@
-// Generated from the BorrowBox HTML prototype icon set. Stroke icons on a 24×24 grid.
+// Generated from the BorrowHere HTML prototype icon set. Stroke icons on a 24×24 grid.
 import type { ReactElement } from "react";
 
 export const ICON_PATHS = {

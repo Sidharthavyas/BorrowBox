@@ -54,7 +54,7 @@ export const GET = api(async (request, context) => {
     reviews: reviewDocs.map((review) => {
       const exchange = exchangeMap.get(review.exchangeId);
       const role = exchange?.ownerId === review.recipientId ? "Lender" : "Borrower";
-      return reviewToClient(review, names.get(review.authorId) ?? "BorrowBox member", role);
+      return reviewToClient(review, names.get(review.authorId) ?? "BorrowHere member", role);
     }),
     blockedByViewer,
     blockingViewer,

@@ -16,7 +16,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
       BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
       RESEND_API_KEY: re_ci_placeholder
-      EMAIL_FROM: BorrowBox <noreply@example.com>
+      EMAIL_FROM: BorrowHere <noreply@example.com>
       CLOUDINARY_CLOUD_NAME: demo
       CLOUDINARY_API_KEY: ci-placeholder
       CLOUDINARY_API_SECRET: ci-placeholder

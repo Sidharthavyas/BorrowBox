@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BorrowBox",
-    short_name: "BorrowBox",
-    description: "Borrow things from people around you.",
+    name: "BorrowHere",
+    short_name: "BorrowHere",
+    description: "Need it. Don’t buy it. Borrow it.",
     start_url: "/",
     display: "standalone",
     background_color: "#F7F5EE",

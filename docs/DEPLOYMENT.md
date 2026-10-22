@@ -1,4 +1,4 @@
-# BorrowBox Phase 2 deployment checklist
+# BorrowHere Phase 2 deployment checklist
 
 This document covers the infrastructure needed to deploy the Phase 2 code safely. It is intentionally provider-light except where the implementation already depends on MongoDB, Better Auth, Resend and Cloudinary.
 
@@ -69,7 +69,7 @@ Verify the sender domain/address and set:
 
 ```text
 RESEND_API_KEY=...
-EMAIL_FROM="BorrowBox <noreply@your-domain.example>"
+EMAIL_FROM="BorrowHere <noreply@your-domain.example>"
 ```
 
 Test both verification and password-reset delivery. Do not log reset/verification URLs or tokens.

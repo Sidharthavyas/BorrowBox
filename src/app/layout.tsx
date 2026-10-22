@@ -26,18 +26,18 @@ function resolveMetadataBase(): URL {
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: {
-    default: "BorrowBox — Borrow things from people around you",
-    template: "%s · BorrowBox",
+    default: "BorrowHere — Need it. Don’t buy it. Borrow it.",
+    template: "%s · BorrowHere",
   },
   description:
     "Borrow tripods, textbooks, speakers, trekking gear and more from verified people near you. Save money, share more, build a stronger community.",
-  applicationName: "BorrowBox",
+  applicationName: "BorrowHere",
   openGraph: {
     type: "website",
-    siteName: "BorrowBox",
+    siteName: "BorrowHere",
     locale: "en_IN",
-    title: "BorrowBox — Borrow things from people around you",
-    description: "Borrow useful things from verified people nearby instead of buying them.",
+    title: "BorrowHere — Need it. Don’t buy it. Borrow it.",
+    description: "Someone nearby has what you need. Borrow useful things from verified people instead of buying them.",
   },
   formatDetection: { telephone: false },
 };

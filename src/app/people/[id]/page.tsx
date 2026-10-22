@@ -10,10 +10,10 @@ export async function generateMetadata(props: PageProps<"/people/[id]">): Promis
   try {
     const user = await loadPublicUser(parsed.data);
     if (!user) return { title: "Member", robots: { index: false } };
-    const reputation = user.newToBorrowBox ? "New to BorrowBox" : `${user.completedExchanges} completed exchanges`;
+    const reputation = user.newToBorrowBox ? "New to BorrowHere" : `${user.completedExchanges} completed exchanges`;
     return {
       title: `${user.name} in ${user.area || user.city || "Mumbai"}`,
-      description: `${user.name} · ${reputation}. See what they share nearby on BorrowBox.`,
+      description: `${user.name} · ${reputation}. See what they share nearby on BorrowHere.`,
     };
   } catch {
     return { title: "Member" };

@@ -182,7 +182,7 @@ export function PhotoPicker({
         </div>
       ) : (
         <p className="field-note">
-          The cover photo shows in search results. Photos are validated by BorrowBox and delivered through the image
+          The cover photo shows in search results. Photos are validated by BorrowHere and delivered through the image
           CDN.
         </p>
       )}

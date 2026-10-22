@@ -69,7 +69,7 @@ export const GET = api(async (request) => {
     items: page.map((doc) => {
       const exchange = exchangeMap.get(doc.exchangeId);
       const role = exchange?.ownerId === doc.recipientId ? "Lender" : "Borrower";
-      return reviewToClient(doc, names.get(doc.authorId) ?? "BorrowBox member", role);
+      return reviewToClient(doc, names.get(doc.authorId) ?? "BorrowHere member", role);
     }),
     nextCursor: hasMore && page.length ? encodeCursor(page[page.length - 1].createdAt, page[page.length - 1].id) : null,
   });
@@ -160,7 +160,7 @@ export const POST = api(async (request) => {
   if (publishedTogether) doc.publishedAt = now;
   const author = await collections.authUsers.findOne({ id: session.user.id }, { projection: { name: 1 } });
   return created({
-    review: reviewToClient(doc, publicDisplayName(author?.name ?? "BorrowBox member"), role),
+    review: reviewToClient(doc, publicDisplayName(author?.name ?? "BorrowHere member"), role),
     message: publishedTogether
       ? "Both reviews are now visible."
       : `Review saved privately. It will appear when the other person reviews, or after ${TRUST_CONFIG.reviewRevealAfterDays} days.`,

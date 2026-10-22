@@ -1,6 +1,6 @@
 /**
  * Remembers in-app navigation so a Back button can use browser history when
- * the person arrived from inside BorrowBox, and a sensible parent otherwise
+ * the person arrived from inside BorrowHere, and a sensible parent otherwise
  * (e.g. when a listing link was opened straight from WhatsApp).
  */
 const trail: string[] = [];

@@ -79,7 +79,7 @@ export function RegisterScreen({ next }: { next: string }) {
       setErrors({ [result.field ?? "email"]: result.error });
       return;
     }
-    toast(`Welcome to BorrowBox, ${result.value.name.split(" ")[0]}! Check your inbox to verify your email.`);
+    toast(`Welcome to BorrowHere, ${result.value.name.split(" ")[0]}! Check your inbox to verify your email.`);
     router.replace(next);
   };
 

@@ -62,7 +62,7 @@ function Settings({ accountId, header }: { accountId: string; header: React.Reac
 
         <div className="safety mt20">
           <div className="strong" style={{ fontSize: 13 }}>
-            Your BorrowBox data is synced securely
+            Your BorrowHere data is synced securely
           </div>
           <p className="tiny mt8">
             Listings, requests, saved items and messages are stored in your account. Payments and identity-document
@@ -101,7 +101,7 @@ function Settings({ accountId, header }: { accountId: string; header: React.Reac
         body={
           confirm === "logout"
             ? "Your listings, requests and chats stay safely linked to your account."
-            : "This clears BorrowBox preferences and unfinished drafts stored in this browser. Your account data stays on the server."
+            : "This clears BorrowHere preferences and unfinished drafts stored in this browser. Your account data stays on the server."
         }
         confirmLabel={confirm === "logout" ? "Log out" : "Reset data"}
         danger={confirm === "reset"}

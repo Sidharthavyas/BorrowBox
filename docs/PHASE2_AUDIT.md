@@ -90,7 +90,7 @@ Potentially growing collections use bounded reads. Marketplace search, saved ite
 
 ## Auth decision
 
-Better Auth was chosen instead of Clerk for Phase 2. The decision favors direct control of identity/session data in BorrowBox's MongoDB, preservation of the existing custom auth screens, no duplicated password implementation, built-in email/password + OAuth flows, and a smaller provider dependency surface. Clerk remains a viable alternative if the product later values a hosted identity control plane and managed auth UI/operations more than direct data control.
+Better Auth was chosen instead of Clerk for Phase 2. The decision favors direct control of identity/session data in BorrowHere's MongoDB, preservation of the existing custom auth screens, no duplicated password implementation, built-in email/password + OAuth flows, and a smaller provider dependency surface. Clerk remains a viable alternative if the product later values a hosted identity control plane and managed auth UI/operations more than direct data control.
 
 ## Data integrity decisions
 

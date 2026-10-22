@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { Wordmark } from "@/components/ui/Logo";
 import { LocationButton } from "./LocationButton";
 import { NotificationsButton } from "./NotificationsButton";
 import type { NavId } from "./routes";
@@ -18,8 +19,8 @@ export function DesktopHeader({ active }: { active: NavId | null }) {
     <header className="site-header">
       <div className="site-header-inner">
         <div className="brand">
-          <Link href="/" className="wordmark" aria-label="BorrowBox home">
-            Borrow<span>Box</span>
+          <Link href="/" aria-label="BorrowHere home">
+            <Wordmark />
           </Link>
           <LocationButton />
         </div>

@@ -110,7 +110,7 @@ function Inbox({ account }: { account: Account }) {
           <ul className="stack" style={{ listStyle: "none", margin: 0 }}>
             {threads.map((thread) => {
               const user = getUser(state, thread.otherId);
-              const name = user?.name ?? "BorrowBox member";
+              const name = user?.name ?? "BorrowHere member";
               return (
                 <li key={thread.otherId}>
                   <Link href={`/messages/${thread.otherId}`} className="row-card">

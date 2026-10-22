@@ -17,7 +17,7 @@ interface TrustStats {
 
 export function publicDisplayName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "BorrowBox member";
+  if (!parts.length) return "BorrowHere member";
   return parts.length === 1 ? parts[0] : `${parts[0]} ${parts.at(-1)?.charAt(0).toUpperCase()}.`;
 }
 

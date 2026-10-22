@@ -4,7 +4,7 @@ export function StarLine({ rating, count, size = 13 }: { rating: number | null; 
   if (rating == null) {
     return (
       <span className="badge-new" style={{ fontSize: size }}>
-        New to BorrowBox
+        New to BorrowHere
       </span>
     );
   }

@@ -56,7 +56,7 @@ export const env = {
     return process.env.RESEND_API_KEY?.trim();
   },
   get emailFrom() {
-    return process.env.EMAIL_FROM?.trim() || "BorrowBox <noreply@borrowbox.example>";
+    return process.env.EMAIL_FROM?.trim() || "BorrowHere <noreply@borrowbox.example>";
   },
   get cloudinaryCloudName() {
     return required("CLOUDINARY_CLOUD_NAME", "demo");

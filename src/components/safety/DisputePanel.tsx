@@ -131,7 +131,7 @@ export function DisputePanel({ request, viewerId }: { request: BorrowRequest; vi
             Withdraw dispute
           </button>
         ) : null}
-        <p className="tiny mt12">Resolution is manual. BorrowBox does not use AI to decide who is right.</p>
+        <p className="tiny mt12">Resolution is manual. BorrowHere does not use AI to decide who is right.</p>
       </section>
     );
   }

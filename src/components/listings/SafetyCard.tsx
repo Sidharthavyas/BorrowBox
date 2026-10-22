@@ -9,7 +9,7 @@ export function SafetyCard() {
       <ul>
         <li>Meet in a public place, like a café or your society gate.</li>
         <li>Check the item together and take photos before handover.</li>
-        <li>Keep chats inside BorrowBox. Never share an OTP.</li>
+        <li>Keep chats inside BorrowHere. Never share an OTP.</li>
       </ul>
     </aside>
   );

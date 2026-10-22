@@ -21,7 +21,7 @@ export function ThreadScreen({ id }: { id: string }) {
     <RequireAuth
       header={<TitleBar title="Messages" fallback="/messages" />}
       title="Log in to send messages"
-      body="Keep chats inside BorrowBox so we can help if something goes wrong."
+      body="Keep chats inside BorrowHere so we can help if something goes wrong."
     >
       {(account) => <Thread id={id} account={account} />}
     </RequireAuth>
@@ -141,7 +141,7 @@ function Thread({ id, account }: { id: string; account: Account }) {
         aria-label={`Conversation with ${other?.name ?? "member"}`}
       >
         <p className="tiny center" style={{ marginBottom: 4 }}>
-          Keep the conversation here so BorrowBox can help if something goes wrong.
+          Keep the conversation here so BorrowHere can help if something goes wrong.
         </p>
         {nextBefore ? (
           <div className="center mt8">

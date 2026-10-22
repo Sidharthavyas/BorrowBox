@@ -20,20 +20,21 @@
   align-self: flex-start;
 }
 .welcome-brand .mark {
-  font-size: 42px;
-  font-weight: 800;
+  font-size: 34px;
   letter-spacing: -0.045em;
 }
-.welcome-brand .mark span {
-  color: var(--lime);
-  -webkit-text-stroke: 1.2px var(--ink);
+.welcome-tagline {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .welcome-brand .sparks {
   position: absolute;
   right: -30px;
   top: -6px;
 }
-.welcome h1 {
+.welcome-title {
   margin-top: 14px;
   font-size: 21px;
   line-height: 1.2;

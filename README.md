@@ -1,6 +1,6 @@
-# BorrowBox — Phase 2 backend & production integration
+# BorrowHere — Phase 2 backend & production integration
 
-BorrowBox Phase 2 keeps the supplied Phase 1 Next.js UI/UX and replaces browser-only marketplace state with production-oriented backend infrastructure.
+BorrowHere Phase 2 keeps the supplied Phase 1 Next.js UI/UX and replaces browser-only marketplace state with production-oriented backend infrastructure.
 
 The core flow is now real server-backed functionality:
 
@@ -26,7 +26,7 @@ with server-side authentication, authorization, validation, rate limiting, Mongo
 
 ## Why Better Auth instead of Clerk
 
-Both were evaluated. Better Auth was selected because Phase 2 already has custom auth screens and MongoDB, and BorrowBox benefits from keeping identity/session records in its own database rather than introducing a hosted identity control plane. It supports email/password, Google OAuth, secure server-side sessions, verification and password recovery while avoiding a second custom password implementation.
+Both were evaluated. Better Auth was selected because Phase 2 already has custom auth screens and MongoDB, and BorrowHere benefits from keeping identity/session records in its own database rather than introducing a hosted identity control plane. It supports email/password, Google OAuth, secure server-side sessions, verification and password recovery while avoiding a second custom password implementation.
 
 Clerk remains a reasonable future alternative if managed identity operations and hosted UI become more important than direct data control.
 
@@ -113,7 +113,7 @@ GOOGLE_CLIENT_SECRET=
 
 # Required for auth email delivery in production
 RESEND_API_KEY=re_...
-EMAIL_FROM="BorrowBox <noreply@your-verified-domain.example>"
+EMAIL_FROM="BorrowHere <noreply@your-verified-domain.example>"
 
 # Required for image uploads in production
 CLOUDINARY_CLOUD_NAME=...
@@ -134,7 +134,7 @@ npm run dev
 
 Then open `http://localhost:3000`.
 
-For local MongoDB transaction testing, use a replica set. MongoDB Atlas is the easiest production/staging option because BorrowBox uses transactions to enforce booking/exchange integrity.
+For local MongoDB transaction testing, use a replica set. MongoDB Atlas is the easiest production/staging option because BorrowHere uses transactions to enforce booking/exchange integrity.
 
 ## Quality commands
 
@@ -151,10 +151,10 @@ CI runs the same checks on push/PR.
 ## Authentication & session security
 
 - Better Auth owns password hashing/session/account/verification records.
-- BorrowBox does not implement its own password hashing.
+- BorrowHere does not implement its own password hashing.
 - Email/password registration/login/logout and password recovery are wired to Better Auth.
 - Google OAuth is enabled when both Google credentials are configured.
-- Session cookies use Better Auth defaults plus a BorrowBox prefix and secure cookies in production.
+- Session cookies use Better Auth defaults plus a BorrowHere prefix and secure cookies in production.
 - CSRF/origin checks remain enabled.
 - OAuth token encryption is enabled.
 - Sensitive marketplace actions call `requireVerifiedSession()`.
@@ -234,7 +234,7 @@ The browser never fetches the entire listings database just to filter locally.
 
 ## Location privacy
 
-BorrowBox stores locality/city and an approximate locality centroid for geo search. Exact residential coordinates are not stored or returned by these marketplace APIs.
+BorrowHere stores locality/city and an approximate locality centroid for geo search. Exact residential coordinates are not stored or returned by these marketplace APIs.
 
 Public serializers omit email, phone, session/auth records, secrets and MongoDB `_id` values.
 

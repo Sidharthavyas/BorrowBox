@@ -20,7 +20,7 @@ export function ProfileHeader({ user, headingLevel = 2 }: { user: PublicUser; he
           <div className="tiny" style={{ marginTop: 3 }}>
             Member since {user.memberSince}
           </div>
-          {user.newToBorrowBox ? <div className="badge-new mt8">New to BorrowBox</div> : null}
+          {user.newToBorrowBox ? <div className="badge-new mt8">New to BorrowHere</div> : null}
         </div>
       </div>
 

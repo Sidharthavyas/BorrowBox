@@ -118,7 +118,7 @@ export function LoginScreen({ next }: { next: string }) {
         </button>
 
         <p className="tiny auth-foot">
-          New to BorrowBox?{" "}
+          New to BorrowHere?{" "}
           <Link
             className="link-btn"
             style={{ color: "var(--ink)" }}

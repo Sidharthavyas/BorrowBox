@@ -207,7 +207,7 @@ export function ListingDetailScreen({ id }: { id: string }) {
                     <Icon name="star" size={16} fill="var(--star)" color="var(--star)" strokeWidth={1} />
                     {owner.ratingAsLender != null
                       ? `${owner.ratingAsLender} lender rating from ${owner.lenderReviewCount} reviews`
-                      : "New to BorrowBox as a lender"}
+                      : "New to BorrowHere as a lender"}
                   </li>
                   <li>
                     <Icon name="swap" size={16} /> {owner.completedExchanges} completed exchanges,{" "}

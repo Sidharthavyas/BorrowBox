@@ -7,8 +7,10 @@ import { LocationButton } from "@/components/layout/LocationButton";
 import { NotificationsButton } from "@/components/layout/NotificationsButton";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { ListingRow } from "@/components/listings/ListingRow";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { ItemArt } from "@/components/ui/ItemArt";
+import { Wordmark } from "@/components/ui/Logo";
 import { CATEGORIES } from "@/lib/data/categories";
 import { DEFAULT_CATALOG, loadMarketplaceCatalog, type MarketplaceCatalog } from "@/lib/catalog";
 import { firstName } from "@/lib/format";
@@ -72,9 +74,9 @@ export function HomeScreen() {
     <div className="screen wide">
       <header className="topbar mobile-only">
         <div>
-          <div className="wordmark">
-            Borrow<span>Box</span>
-          </div>
+          <Link href="/" aria-label="BorrowHere home">
+            <Wordmark />
+          </Link>
           <LocationButton />
         </div>
         <div className="topbar-actions">
@@ -100,7 +102,7 @@ export function HomeScreen() {
           <input
             id="home-search"
             type="search"
-            placeholder="Search for tripod, books, calculator..."
+            placeholder="Search tripod, books, speaker…"
             enterKeyHint="search"
             autoComplete="off"
             value={query}
@@ -133,13 +135,22 @@ export function HomeScreen() {
           </Link>
         </div>
         <p className="sec-sub">Things shared by people around {location}</p>
-        <div className="grid">
-          {nearby.map((l, i) => (
-            <div key={l.id} className={i >= 6 ? "desktop-only" : undefined}>
-              <ListingCard listing={l} priority={i < 2} />
-            </div>
-          ))}
-        </div>
+        {hydrated && nearby.length === 0 ? (
+          <EmptyState
+            icon="pin"
+            title="Nothing shared nearby yet"
+            body="Be the first to lend something to people around you."
+            action={{ label: "List an item", href: "/list" }}
+          />
+        ) : (
+          <div className="grid">
+            {nearby.map((l, i) => (
+              <div key={l.id} className={i >= 6 ? "desktop-only" : undefined}>
+                <ListingCard listing={l} priority={i < 2} />
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {recentlyViewed.length > 0 ? (
@@ -156,16 +167,18 @@ export function HomeScreen() {
       ) : null}
 
       <div className="home-lower">
-        <section aria-labelledby="recent-head">
-          <div className="sec-head">
-            <h2 id="recent-head">Recently listed nearby</h2>
-          </div>
-          <div className="stack">
-            {recent.map((l) => (
-              <ListingRow key={l.id} listing={l} />
-            ))}
-          </div>
-        </section>
+        {recent.length > 0 ? (
+          <section aria-labelledby="recent-head">
+            <div className="sec-head">
+              <h2 id="recent-head">Recently listed nearby</h2>
+            </div>
+            <div className="stack">
+              {recent.map((l) => (
+                <ListingRow key={l.id} listing={l} />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <div className="promo-col">
           <div className="pad mt24">

@@ -1,4 +1,4 @@
-// Generated from the BorrowBox HTML prototype. Item illustrations on a 200×160 grid.
+// Generated from the BorrowHere HTML prototype. Item illustrations on a 200×160 grid.
 import type { ReactElement } from "react";
 
 export const ART_PATHS = {

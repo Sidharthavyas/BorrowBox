@@ -3,7 +3,7 @@ import type { ListingImage } from "@/lib/types";
 import { ImageUploadError } from "./errors";
 
 /**
- * All listing-photo bytes go through BorrowBox first. The server validates the
+ * All listing-photo bytes go through BorrowHere first. The server validates the
  * real file signature/dimensions, enforces ownership/rate limits, then uploads
  * to Cloudinary. No Cloudinary secret or unsigned upload preset reaches the browser.
  */

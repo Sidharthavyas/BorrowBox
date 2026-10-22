@@ -40,7 +40,7 @@ export function ListingCard({ listing, priority }: { listing: Listing; priority?
           <div className="owner">
             <Avatar id={listing.ownerId} name={owner?.name ?? "Member"} image={owner?.image} size="s" />
             <div className="meta">
-              <div className="nm">{owner?.name ?? "BorrowBox member"}</div>
+              <div className="nm">{owner?.name ?? "BorrowHere member"}</div>
               <div className="rt">
                 {owner?.ratingAsLender != null ? `★ ${owner.ratingAsLender} · ` : "New · "}
                 {where}

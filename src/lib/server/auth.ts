@@ -10,7 +10,7 @@ import { audit } from "./audit";
 const googleEnabled = Boolean(env.googleClientId && env.googleClientSecret);
 
 export const auth = betterAuth({
-  appName: "BorrowBox",
+  appName: "BorrowHere",
   database: mongodbAdapter(db, { client: mongoClient }),
   baseURL: env.authUrl,
   secret: env.authSecret,
@@ -25,8 +25,8 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Reset your BorrowBox password",
-        text: `Reset your BorrowBox password using this link: ${url}\n\nIf you did not request this, you can ignore this email.`,
+        subject: "Reset your BorrowHere password",
+        text: `Reset your BorrowHere password using this link: ${url}\n\nIf you did not request this, you can ignore this email.`,
       });
     },
   },
@@ -38,8 +38,8 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Verify your BorrowBox email",
-        text: `Verify your BorrowBox email using this link: ${url}\n\nThe link expires in one hour.`,
+        subject: "Verify your BorrowHere email",
+        text: `Verify your BorrowHere email using this link: ${url}\n\nThe link expires in one hour.`,
       });
     },
   },

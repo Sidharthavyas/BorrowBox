@@ -189,7 +189,7 @@ export function ExchangeSafetyPanel({
         <span className="pill">{exchange.riskTier} risk</span>
       </div>
       <p className="tiny mt8">
-        Both people must verify physical handover and return. BorrowBox does not hold the deposit.
+        Both people must verify physical handover and return. BorrowHere does not hold the deposit.
       </p>
       {exchange.overdue ? (
         <p className="tiny mt8" style={{ color: "var(--danger)" }}>
